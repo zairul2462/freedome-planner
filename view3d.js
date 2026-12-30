@@ -102,7 +102,7 @@ export function makeIcons(types,size=160){
  const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(size,size,false);r.outputColorSpace=THREE.SRGBColorSpace;r.setClearColor(0x000000,0);
  const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight('#ffffff','#6b6390',1.5));const sun=new THREE.DirectionalLight('#fff6e8',2.2);sun.position.set(-4,9,6);sc.add(sun);
  const cam=new THREE.PerspectiveCamera(30,1,.05,2000),out={};
- for(const[t,it]of types){const g=itemMesh({id:'icon',x:0,y:0,rot:0,...it,t},{icon:1,noLabels:1});g.rotation.y=(window.CATALOG[t].kind==='shell'?-18:-28)*DEG;sc.add(g);
+ for(const[t,it]of types){let g;if(it.items){g=new THREE.Group();for(const s of it.items)g.add(itemMesh({id:'i',...s},{icon:1,noLabels:1}));g.traverse(o=>{if(o.userData.roof)o.visible=false;});}else g=itemMesh({id:'icon',x:0,y:0,rot:0,...it,t},{icon:1,noLabels:1});g.rotation.y=(window.CATALOG[t].kind==='shell'?-18:-28)*DEG;sc.add(g);
   const bb=new THREE.Box3().setFromObject(g),c=bb.getCenter(new THREE.Vector3()),s=bb.getSize(new THREE.Vector3());
   const flatK=s.y<.2,dir=flatK?new THREE.Vector3(.35,1.5,.9):window.CATALOG[t].kind==='shell'?new THREE.Vector3(.35,.9,1.4):new THREE.Vector3(1,.72,1.25);dir.normalize();
   const rad=s.length()/2,dist=rad/Math.sin(cam.fov*DEG/2)*.92;cam.position.copy(c).addScaledVector(dir,dist);cam.lookAt(c);cam.near=dist/100;cam.far=dist*10;cam.updateProjectionMatrix();

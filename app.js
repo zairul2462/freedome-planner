@@ -281,8 +281,16 @@ function nextName(pre){let m=0;const re=new RegExp('^'+pre+'(\\d+)$');for(const 
 function snapPos(it){if(!snapOn)return;const g=snapStep(),b=aabb(it);it.x+=Math.round(b.x0/g)*g-b.x0;it.y+=Math.round(b.y0/g)*g-b.y0;}
 function adopt(h){for(const it of st.items){if(it===h||isHost(it)||it.p||groupOf(it.id))continue;if(inside(h,it.x,it.y))it.p=h.id;}}
 function reparent(it){if(isHost(it))return;const h=hostAt(it.x,it.y,it);it.p=h?h.id:null;}
+function placeLayout(key,cx,cy){
+ const L=layoutItems(key);if(!L.length)return;push();const made=[];
+ for(const s of L){const d=CATALOG[s.t];const it={id:uid(),t:s.t,n:s.n||'',x:fm(cx+s.x),y:fm(cy+s.y),w:s.w,d:s.d,rot:s.rot||0,col:s.col||d.col,p:null,dim:{on:1}};
+  for(const k of['sw','plat','dr','h'])if(s[k]!=null)it[k]=Array.isArray(s[k])?[...s[k]]:s[k];
+  if(!s.n&&d.auto)it.n=nextName(d.auto);if(['chr','tbr'].includes(s.t))it.dim={on:0};st.items.push(it);made.push(it);}
+ for(const it of made)if(!isHost(it))reparent(it);
+ const top=made.filter(i=>!i.p),g={id:uid(),n:nm(CATALOG.sugg1.n),ids:top.map(i=>i.id),dim:{on:1}};st.groups.push(g);sel=new Set(g.ids);selG=g.id;
+ changed();toast((LANG==='en'?'Layout placed: ':'Susun atur diletak: ')+made.length+(LANG==='en'?' items · drag to move, round handle to turn':' barang · seret untuk alih, pemegang bulat untuk pusing'));}
 function addItem(type,x,y,tpl){
- if(RO())return;const d=CATALOG[type];if(!d)return;push();
+ if(RO())return;const d=CATALOG[type];if(!d)return;if(d.kind==='layout'){placeLayout(d.lay,x,y);return;}push();
  const it={id:uid(),t:type,n:'',x,y,w:d.w,d:d.d,rot:0,col:d.col,p:null,dim:{on:1}};
  if(tpl){it.n=tpl.n;it.w=tpl.w;it.d=tpl.d;it.col=tpl.col;it.h=tpl.h;}
  if(d.auto)it.n=nextName(d.auto);

@@ -2,6 +2,8 @@
 'use strict';
 /* kind = how it is drawn (2D + 3D). cat = which tab. host = other things can go inside it. h = 3D height */
 const CATALOG={
+ // ---- suggested layouts (placed as a whole group of real items)
+ sugg1:{cat:'tent',kind:'layout',lay:'exst',n:{bm:'Suggested layout: Pameran + Pentas',en:'Suggested layout: Exhibition + Stage'},w:75,d:20,col:'#ff3da5',h:0,grp:'sugg'},
  // ---- tents
  mq10x10:{cat:'tent',kind:'marquee',n:{bm:'Marquee',en:'Marquee'},w:10,d:10,col:'#f2edff',h:3,host:1,grp:'marquee'},
  mq10x20:{cat:'tent',kind:'marquee',n:{bm:'Marquee',en:'Marquee'},w:20,d:10,col:'#f2edff',h:3,host:1,grp:'marquee'},
@@ -59,7 +61,7 @@ const CATALOG={
  cmark:{cat:'mine',kind:'mark',n:{bm:'Tanda sendiri',en:'My mark'},w:3,d:3,col:'#22d3ee',h:0,own:1},
  ctent:{cat:'mine',kind:'marquee',n:{bm:'Khemah sendiri',en:'My tent'},w:10,d:10,col:'#f2edff',h:3,host:1,own:1}
 };
-const GROUPS={marquee:{bm:'MARQUEE (dinding terbuka)',en:'MARQUEE (open sides)'},peak:{bm:'ARABIAN / PAGODA / KANOPI',en:'ARABIAN / PAGODA / CANOPY'},
+const GROUPS={sugg:{bm:'SUGGESTED LAYOUT',en:'SUGGESTED LAYOUT'},marquee:{bm:'MARQUEE (dinding terbuka)',en:'MARQUEE (open sides)'},peak:{bm:'ARABIAN / PAGODA / KANOPI',en:'ARABIAN / PAGODA / CANOPY'},
  shell:{bm:'SHELL SCHEME (masuk dalam khemah)',en:'SHELL SCHEME (goes inside a tent)'},furn:{bm:'PERABOT',en:'FURNITURE'},
  mark:{bm:'TANDA DI TANAH',en:'GROUND MARKS'},veh:{bm:'KENDERAAN',en:'VEHICLES'},big:{bm:'PENTAS & SKRIN',en:'STAGE & SCREEN'},serv:{bm:'KEMUDAHAN',en:'FACILITIES'},way:{bm:'LALUAN & LABEL',en:'WAYS & LABELS'}};
 const KIND_LABEL={box:{bm:'Kotak (pepejal)',en:'Box (solid)'},mark:{bm:'Tanda lantai (rata)',en:'Floor mark (flat)'},marquee:{bm:'Khemah (boleh isi barang)',en:'Tent (can hold items)'}};
@@ -72,4 +74,23 @@ function mqOpt(it){const d=CATALOG[it.t]||{};return{plat:it.plat??d.plat??0,sw:i
 function mqPanels(it){const o=mqOpt(it),hw=it.w/2,hd=it.d/2,out=[];
  const side=(k,L,f)=>{const n=Math.max(1,Math.round(L/o.bay)),s=L/n;for(let i=0;i<n;i++)out.push({k:k+i,a:f(i*s-L/2),b:f((i+1)*s-L/2),door:o.dr.includes(k+i)});};
  side('t',it.w,x=>[x,-hd]);side('b',it.w,x=>[x,hd]);side('l',it.d,y=>[-hw,y]);side('r',it.d,y=>[hw,y]);return out;}
-window.CATALOG=CATALOG;window.mqOpt=mqOpt;window.mqPanels=mqPanels;
+/* suggested layouts: items in metres from the layout's top-left corner (x0,y0 = item top-left) */
+const LAYOUTS={exst:{w:75,d:20,items:(()=>{const L=[],A=(t,n,x0,y0,w,d,o={})=>L.push({t,n,x:x0+w/2,y:y0+d/2,w,d,rot:0,...o});
+ const blue='#1f8a96',red='#ef4b4b';
+ A('mq20x30','TENT 1: EXHIBITION ZONE',0,0,21.3,20,{sw:1,plat:0,dr:['l1','l2','r1','r2'],host:1});
+ A('sh3x3o','E-GAMES ZONE',.1,.1,6,6,{col:'#2b8fd6'});
+ ['TBC','mbs','AKN'].forEach((n,i)=>A('sh3x3',n,6.2+i*3.05,.1,3,3,{col:blue}));
+ A('sh3x3','BAHESS',15.3,.1,5.9,6,{col:red});A('sh3x3','MCMC',15.3,13.9,5.9,6,{col:red,rot:180});
+ ['TBC','TBC','UMS','ZUS','ICU'].forEach((n,i)=>A('sh3x3',n,.1+i*3.05,16.9,3,3,{col:blue,rot:180}));
+ A('mk3','SUKAN RAKYAT',3.6,8,8,4,{col:'#c9c3dd'});['Carrom','Chess','Dam','Congkak'].forEach((n,i)=>A('tbr',n,4.05+i*1.95,9.45,1.1,1.1,{}));
+ A('path','WALKWAY / GAP',21.3,0,5,20,{});
+ A('mq20x30','TENT 2: STAGE & CROWD ZONE',26.3,0,48.7,20,{sw:1,plat:0,dr:['l1','l2'],host:1});
+ A('crowd','CROWD AREA (KERUSI)',27.3,2,22,16,{col:'#f4a6a6'});
+ for(let i=0;i<15;i++)for(const yc of[5.85,14.15])L.push({t:'chr',n:'',x:28.6+i*1.4,y:yc,w:6.5,d:.5,rot:270});
+ A('mk3','FIRESIDE / VIP',49.8,2,8,16,{col:'#f7b6b6'});
+ A('mk3','WING 3.9 m',64.2,0,9.1,3.9,{col:'#ff8a8a'});A('mk3','WING 3.9 m',64.2,16.1,9.1,3.9,{col:'#ff8a8a'});
+ A('stage','MAIN STAGE',64.2,3.9,9.1,12.2,{h:1.2});
+ L.push({t:'led',n:'LED',x:73.9,y:10,w:9,d:.4,rot:90});
+ return L;})()}};
+function layoutItems(key){const Ly=LAYOUTS[key];return Ly?Ly.items.map(s=>({...s,x:s.x-Ly.w/2,y:s.y-Ly.d/2})):[];}
+window.CATALOG=CATALOG;window.layoutItems=layoutItems;window.mqOpt=mqOpt;window.mqPanels=mqPanels;
