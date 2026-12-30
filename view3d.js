@@ -55,7 +55,8 @@ function itemMesh(it,opt={}){
    if(it.n)L(name,R+.8,.9);break;}
   case 'canopy':{const pm=mat('#bbbbc6',{metalness:.4,roughness:.5});posts(g,hw,hd,H,99,pm);g.add(box(it.w,.08,it.d,mat(c),0,H,0));const sk=mat(c,{side:THREE.DoubleSide});g.add(box(it.w,.25,.02,sk,0,H-.25,-hd,false),box(it.w,.25,.02,sk,0,H-.25,hd,false),box(.02,.25,it.d,sk,-hw,H-.25,0,false),box(.02,.25,it.d,sk,hw,H-.25,0,false));if(it.n)L(name,H+.9,.8);break;}
   case 'shell':{const wm=mat('#f4f3f8'),t=.05;g.add(flat(it.w,it.d,c,opt.icon?.8:.35,.02));
-   g.add(box(it.w,H,t,wm,0,0,-hd+t/2),box(t,H,it.d,wm,-hw+t/2,0,0),box(t,H,it.d,wm,hw-t/2,0,0));
+   const wl=it.wl??d.wl??'lbr';if(wl.includes('b'))g.add(box(it.w,H,t,wm,0,0,-hd+t/2));if(wl.includes('l'))g.add(box(t,H,it.d,wm,-hw+t/2,0,0));if(wl.includes('r'))g.add(box(t,H,it.d,wm,hw-t/2,0,0));
+   if(wl.length<3){const pm=mat('#d9d9e2',{metalness:.4,roughness:.5});for(const[x,z]of[[-hw,hd],[hw,hd]])g.add(cyl(.03,H,pm,x,0,z,8));if(!wl.includes('l'))g.add(cyl(.03,H,pm,-hw,0,-hd,8));if(!wl.includes('r'))g.add(cyl(.03,H,pm,hw,0,-hd,8));}
    const{tx}=textTex(name||' ',{fg:'#ffffff',bg:c,px:56});const fh=.32,fw=it.w;const fas=new THREE.Mesh(new THREE.PlaneGeometry(fw,fh),new THREE.MeshStandardMaterial({map:tx,roughness:.8}));
    fas.position.set(0,H-fh/2,hd+.01);g.add(fas);g.add(box(fw,fh,.03,mat(c),0,H-fh,hd-.015,false));break;}
   case 'table':g.add(box(it.w,.04,it.d,mat(c),0,.72,0),box(.05,.72,.05,mat('#777'),-hw+.08,0,-hd+.08),box(.05,.72,.05,mat('#777'),hw-.08,0,-hd+.08),box(.05,.72,.05,mat('#777'),-hw+.08,0,hd-.08),box(.05,.72,.05,mat('#777'),hw-.08,0,hd-.08));break;

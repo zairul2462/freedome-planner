@@ -87,7 +87,7 @@ function drawItem(it,px,bad){
    const r=fm(Math.max(.08,2*px));for(const[x,y]of[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]])s+=`<circle cx="${fm(x)}" cy="${fm(y)}" r="${r}" fill="${c}"/>`;break;}
   case 'arabian':case 'pagoda':s+=R(c,.82,'#fff')+`<path d="M${fm(-hw)} ${fm(-hd)}L${fm(hw)} ${fm(hd)}M${fm(hw)} ${fm(-hd)}L${fm(-hw)} ${fm(hd)}" stroke="#000" stroke-opacity=".22" stroke-width="${sw}"/>`;break;
   case 'canopy':s+=R(c,.72,'#fff');break;
-  case 'shell':s+=R(c,.3,'none',0)+`<path d="M${fm(-hw)} ${fm(hd)}V${fm(-hd)}H${fm(hw)}V${fm(hd)}" fill="none" stroke="#fff" stroke-width="${fm(Math.max(.07,2.2*px))}"/><path d="M${fm(-hw)} ${fm(hd)}H${fm(hw)}" stroke="${c}" stroke-width="${fm(Math.max(.05,1.5*px))}"/>`;break;
+  case 'shell':{const wl=it.wl??d.wl??'lbr';s+=R(c,.3,'none',0)+`<path d="${wl.includes('b')?`M${fm(-hw)} ${fm(-hd)}H${fm(hw)}`:''}${wl.includes('l')?`M${fm(-hw)} ${fm(hd)}V${fm(-hd)}`:''}${wl.includes('r')?`M${fm(hw)} ${fm(-hd)}V${fm(hd)}`:''}" fill="none" stroke-linecap="square" stroke="#fff" stroke-width="${fm(Math.max(.07,2.2*px))}"/><path d="M${fm(-hw)} ${fm(hd)}H${fm(hw)}" stroke="${c}" stroke-width="${fm(Math.max(.05,1.5*px))}"/>`;break;}
   case 'round':s+=`<ellipse rx="${fm(hw)}" ry="${fm(hd)}" fill="${c}" fill-opacity=".9" stroke="#fff" stroke-width="${sw}"/>`;break;
   case 'chairs':{const n=Math.max(1,Math.floor(it.w/.5)),cw=it.w/n;s+=R('#000',0,'none',0);for(let i=0;i<n;i++)s+=`<rect x="${fm(-hw+i*cw+cw*.1)}" y="${fm(-hd)}" width="${fm(cw*.8)}" height="${fm(it.d)}" rx="${fm(cw*.15)}" fill="${c}"/>`;break;}
   case 'stage':s+=R(c,.62,c,fm(px*2));break;
@@ -470,6 +470,8 @@ function renderPanel(){
   h+=`<p class="small">${LANG==='en'?'Double-click one box to change only that box.':'Klik dua kali satu kotak untuk ubah kotak itu sahaja.'}</p>`;}
  else if(items.length===1){const it=items[0],d=D(it),k=K(it);
   h+=`<div class="sec">${t('secSel')}</div><div class="f"><label>${t('name')}</label><input data-f="n" value="${esc(it.n)}" placeholder="${esc(nm(d.n))}" ${dis} maxlength="60"></div>`;
+  if(k==='shell'){const wl=it.wl??d.wl??'lbr',O=[['lbr',LANG==='en'?'3 walls (closed)':'3 dinding (tertutup)'],['lb',LANG==='en'?'Corner: back + left':'Sudut: belakang + kiri'],['br',LANG==='en'?'Corner: back + right':'Sudut: belakang + kanan'],['b',LANG==='en'?'Open: back wall only':'Terbuka: dinding belakang sahaja'],['',LANG==='en'?'No walls (island)':'Tiada dinding (pulau)']];
+   h+=`<div class="f"><label>${LANG==='en'?'Walls':'Dinding'}</label><select data-f="wl" ${dis}>${O.map(([v,l])=>`<option value="${v}" ${v===wl?'selected':''}>${l}</option>`).join('')}</select></div>`;}
   if(d.cat==='tent')h+=`<div class="f"><label>${t('type')}</label><select data-f="k" ${dis}>${['marquee','arabian','pagoda','canopy'].map(x=>`<option value="${x}" ${x===k?'selected':''}>${esc(nm(CATALOG[{marquee:'mq10x10',arabian:'ar6',pagoda:'pg3',canopy:'cn3'}[x]].n))}</option>`).join('')}</select></div>`;
   else h+=`<div class="f"><label>${t('type')}</label><div class="small">${esc(nm(d.n))}${it.p?' · '+(LANG==='en'?'inside ':'dalam ')+esc(nameOf(byId(it.p)||{n:'?'})):''}</div></div>`;
   if(k==='walk')h+=`<div class="row2">${uIn('ww',it.ww||1.2,t('width'))}<div class="f"><label>${LANG==='en'?'Length':'Panjang'}</label><div class="small"><b>${fmtL(walkLen(it))}</b> · ${(it.pts||[]).length-1} ${LANG==='en'?'pieces':'bahagian'}</div></div></div><p class="small">${LANG==='en'?'Pull the orange arrow at an end to build more. Drag a white corner to bend it, an orange square to slide a piece. Double-click a corner to remove it.':'Tarik anak panah oren di hujung untuk sambung. Seret bulatan putih untuk bengkok, petak oren untuk alih satu bahagian. Klik dua kali bulatan untuk buang.'}</p>`;
@@ -519,6 +521,7 @@ $('panel').addEventListener('change',e=>{
  const it=selItems()[0];if(!it)return;push();
  if(f==='n')it.n=el.value.trim();
  else if(f==='k'){if(el.value===D(it).kind)delete it.k;else it.k=el.value;}
+ else if(f==='wl'){it.wl=el.value;}
  else if(f==='ww'){const v=fromU(num(el.value));if(v>=.3&&v<=20){it.ww=fm(v);fixWalk(it);}}
  else if(f==='w'||f==='d'){const v=fromU(num(el.value));if(v>0){const A=toW(it,-it.w/2,-it.d/2);it[f]=fm(v);if(K(it)==='round'){it.w=it.d=fm(v);}const c=toW({x:A[0],y:A[1],rot:it.rot},it.w/2,it.d/2);it.x=c[0];it.y=c[1];if(isHost(it))adopt(it);}}
  else if(f==='rot'){const v=num(el.value);if(isFinite(v)){const a=((v%360)+360)%360,da=(a-it.rot)*deg;if(isHost(it))for(const k of kids(it)){const dx=k.x-it.x,dy=k.y-it.y;k.x=it.x+dx*Math.cos(da)-dy*Math.sin(da);k.y=it.y+dx*Math.sin(da)+dy*Math.cos(da);k.rot=((k.rot+a-it.rot)%360+360)%360;}it.rot=a;}}
