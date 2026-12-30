@@ -44,6 +44,12 @@ const CATALOG={
  clinv:{cat:'area',kind:'vehicle',vt:'clinic',n:{bm:'Klinik bergerak (van)',en:'Mobile clinic (van)'},w:2.2,d:6,col:'#ffffff',h:2.6,grp:'veh'},
  kitt:{cat:'area',kind:'vehicle',vt:'kitchen',n:{bm:'Dapur bergerak (treler)',en:'Mobile kitchen (trailer)'},w:2.5,d:6,col:'#ff9a3d',h:3,grp:'veh'},
  kitl:{cat:'area',kind:'vehicle',vt:'kitchen',n:{bm:'Dapur bergerak (lori)',en:'Mobile kitchen (lorry)'},w:2.5,d:10,col:'#ff9a3d',h:3.6,grp:'veh'},
+ // ---- nature
+ tree:{cat:'area',kind:'tree',n:{bm:'Pokok',en:'Tree'},w:6,d:6,col:'#3f8f3a',h:8,grp:'nat'},
+ // ---- made by "Build from map" (not in the add list): pts = outline, -0.5..0.5 of the size
+ mbld:{cat:'map',kind:'bldg',n:{bm:'Bangunan',en:'Building'},w:10,d:10,col:'#d8cfc4',h:6},
+ mroad:{cat:'map',kind:'road',n:{bm:'Jalan',en:'Road'},w:6,d:20,col:'#5b5f66',h:0},
+ mlot:{cat:'map',kind:'lot',n:{bm:'Tempat letak kereta',en:'Car park'},w:20,d:10,col:'#8a8fa3',h:0},
  // ---- other
  stage:{cat:'misc',kind:'stage',n:{bm:'Pentas',en:'Stage'},w:8,d:6,col:'#c026d3',h:1,grp:'big'},
  led:{cat:'misc',kind:'screen',n:{bm:'Skrin LED',en:'LED screen'},w:4,d:.4,col:'#22d3ee',h:3,grp:'big'},
@@ -67,12 +73,14 @@ const CATALOG={
 };
 const GROUPS={sugg:{bm:'SUGGESTED LAYOUT',en:'SUGGESTED LAYOUT'},marquee:{bm:'MARQUEE (dinding terbuka)',en:'MARQUEE (open sides)'},peak:{bm:'ARABIAN / PAGODA / KANOPI',en:'ARABIAN / PAGODA / CANOPY'},
  shell:{bm:'SHELL SCHEME (masuk dalam khemah)',en:'SHELL SCHEME (goes inside a tent)'},furn:{bm:'PERABOT',en:'FURNITURE'},
- mark:{bm:'TANDA DI TANAH',en:'GROUND MARKS'},veh:{bm:'KENDERAAN',en:'VEHICLES'},big:{bm:'PENTAS & SKRIN',en:'STAGE & SCREEN'},serv:{bm:'KEMUDAHAN',en:'FACILITIES'},way:{bm:'LALUAN & LABEL',en:'WAYS & LABELS'},ppl:{bm:'ORANG (untuk lihat skala)',en:'PEOPLE (to see the scale)'}};
+ mark:{bm:'TANDA DI TANAH',en:'GROUND MARKS'},veh:{bm:'KENDERAAN',en:'VEHICLES'},big:{bm:'PENTAS & SKRIN',en:'STAGE & SCREEN'},serv:{bm:'KEMUDAHAN',en:'FACILITIES'},way:{bm:'LALUAN & LABEL',en:'WAYS & LABELS'},ppl:{bm:'ORANG (untuk lihat skala)',en:'PEOPLE (to see the scale)'},nat:{bm:'ALAM',en:'NATURE'}};
 const KIND_LABEL={box:{bm:'Kotak (pepejal)',en:'Box (solid)'},mark:{bm:'Tanda lantai (rata)',en:'Floor mark (flat)'},marquee:{bm:'Khemah (boleh isi barang)',en:'Tent (can hold items)'}};
 const OWN_TYPE={box:'cbox',mark:'cmark',marquee:'ctent'};
 const SWATCH=['#f2edff','#ffd6ec','#ffe7b0','#22d3ee','#7df3ff','#a855f7','#c026d3','#ff3da5','#5ef0a0','#3fae6a','#ffd166','#ff9a3d','#4f7cff','#8a8fa3','#e3d3c2','#ffffff'];
 /* solid things are checked for overlaps; flat marks are not */
-function isSolid(d){return !['mark','path','park','label','pin','walk','people'].includes(d.kind);}
+function isSolid(d){return !['mark','path','park','label','pin','walk','people','road','lot'].includes(d.kind);}
+/* outline of a map item in local metres (roads: centre line; the size includes the road width) */
+function polyL(it){const P=it.pts||[],k=it.k||(CATALOG[it.t]||{}).kind;if(k==='road'){const ww=it.ww||6,sx=Math.max(it.w-ww,0),sy=Math.max(it.d-ww,0);return P.map(p=>[p[0]*sx,p[1]*sy]);}return P.map(p=>[p[0]*it.w,p[1]*it.d]);}
 /* people: one spot every 0.6 m, slightly shuffled so it looks like a real crowd. Local metres around the item centre. */
 function pplSpots(it){const nx=Math.max(1,Math.round(it.w/.6)),ny=Math.max(1,Math.round(it.d/.6)),sx=it.w/nx,sy=it.d/ny,out=[];let s=7;const rnd=()=>{s=(s*9301+49297)%233280;return s/233280-.5;};
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){if(out.length>=4000)return out;out.push([-it.w/2+(i+.5)*sx+(nx>1?rnd()*sx*.35:0),-it.d/2+(j+.5)*sy+(ny>1?rnd()*sy*.35:0),rnd()]);}return out;}
@@ -100,4 +108,4 @@ const LAYOUTS={exst:{w:75,d:20,items:(()=>{const L=[],A=(t,n,x0,y0,w,d,o={})=>L.
  L.push({t:'led',n:'LED',x:73.9,y:10,w:9,d:.4,rot:90});
  return L;})()}};
 function layoutItems(key){const Ly=LAYOUTS[key];return Ly?Ly.items.map(s=>({...s,x:s.x-Ly.w/2,y:s.y-Ly.d/2})):[];}
-window.CATALOG=CATALOG;window.layoutItems=layoutItems;window.mqOpt=mqOpt;window.mqPanels=mqPanels;window.pplSpots=pplSpots;
+window.CATALOG=CATALOG;window.layoutItems=layoutItems;window.mqOpt=mqOpt;window.mqPanels=mqPanels;window.pplSpots=pplSpots;window.polyL=polyL;

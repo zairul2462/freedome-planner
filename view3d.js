@@ -139,6 +139,19 @@ function itemMesh(it,opt={}){
    sp.forEach(([x,z,r],i)=>{const f=(Math.floor((r+.5)*997)+i*3)%PPL_N;const hh=H*(1+r*.08);if(!G[f])G[f]=pplGeo(f,H);
     const m=new THREE.Mesh(G[f],pm);m.scale.setScalar(hh/H);m.position.set(x,0,z);m.castShadow=true;m.customDepthMaterial=dm;m.userData.face=1;if(!opt.icon)faceMe.push(m);else m.rotation.y=Math.atan2(1,1.25);g.add(m);});
    if(it.n)L(name,H+.8,.7);break;}
+  case 'tree':{const r=Math.min(hw,hd),Ht=Math.max(H,2),th=Math.max(.8,Ht-r*1.7),tm=mat('#6b4a2b');g.add(cyl(Math.max(.1,r*.08),th+r*.3,tm,0,0,0,7));
+   const cg=new THREE.IcosahedronGeometry(1,1),cm=new THREE.Mesh(cg,mat(c,{flatShading:true,roughness:.95}));cm.scale.set(r,Math.max(r*.75,(Ht-th)/2),r);cm.position.y=Ht-cm.scale.y;cm.castShadow=true;cm.receiveShadow=true;g.add(cm);
+   if(r>2.5){const c2=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),mat(shade(c,1.18),{flatShading:true,roughness:.95}));c2.scale.set(r*.6,cm.scale.y*.6,r*.6);c2.position.set(r*.25,Ht-cm.scale.y*.55,-r*.2);c2.castShadow=true;g.add(c2);}break;}
+  case 'bldg':{const P=window.polyL?window.polyL(it):[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]];if(P.length<3){g.add(box(it.w,Math.max(H,.5),it.d,mat(c)));break;}
+   const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1]))),ge=new THREE.ExtrudeGeometry(sh,{depth:Math.max(H,.5),bevelEnabled:false});ge.rotateX(-Math.PI/2);
+   const me=new THREE.Mesh(ge,[mat(shade(c,.72)),mat(c)]);me.castShadow=true;me.receiveShadow=true;g.add(me);if(it.n)L(name,Math.max(H,.5)+1.2,1);break;}
+  case 'lot':{const P=window.polyL?window.polyL(it):[];if(P.length<3)break;const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1]))),ge=new THREE.ShapeGeometry(sh);ge.rotateX(-Math.PI/2);
+   const me=new THREE.Mesh(ge,new THREE.MeshStandardMaterial({color:new THREE.Color('#59606f'),transparent:true,opacity:.72,depthWrite:false,roughness:1}));me.position.y=.025;me.receiveShadow=true;g.add(me);
+   g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([...P,P[0]].map(p=>new THREE.Vector3(p[0],.035,p[1]))),new THREE.LineBasicMaterial({color:'#ffffff'})));break;}
+  case 'road':{const P=window.polyL?window.polyL(it):[],ww=it.ww||6,rm=mat(c,{roughness:.95}),lm=mat('#f2f2f2');
+   for(let i=0;i<P.length-1;i++){const p=P[i],q=P[i+1],dx=q[0]-p[0],dz=q[1]-p[1],Ls=Math.hypot(dx,dz);if(Ls<.01)continue;const sg=new THREE.Group();sg.position.set((p[0]+q[0])/2,0,(p[1]+q[1])/2);sg.rotation.y=-Math.atan2(dz,dx);
+    sg.add(box(Ls,.02,ww,rm,0,.005,0,false));if(ww>=5)sg.add(box(Ls,.004,Math.max(.12,ww*.025),lm,0,.026,0,false));g.add(sg);}
+   for(const p of P){const j=new THREE.Mesh(new THREE.CircleGeometry(ww/2,20),rm);j.rotation.x=-Math.PI/2;j.position.set(p[0],.0245,p[1]);j.receiveShadow=true;g.add(j);}break;}
   case 'walk':walkInto(g,it.pts||[[0,-hd],[0,hd]],it.ww||1.2,H,c);break;
   default:g.add(box(it.w,Math.max(H,.05),it.d,mat(c)));if(d.own)L(name,Math.max(H,.05)+.8,.7);
  }

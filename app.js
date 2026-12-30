@@ -18,7 +18,7 @@ let sel=new Set(),selG=null,inGroup=null,multiOn=false;
 let hist=[],redoS=[];
 let dimMode=localStorage.getItem('fp_dim')||'auto';
 /* "hide tent contents": things inside a tent are not drawn (2D, 3D, screenshot, export) so only the tents show */
-let hideIn=false;const shown=it=>!(hideIn&&it.p&&byId(it.p));
+let hideIn=false,hideMap=false;const shown=it=>!(hideIn&&it.p&&byId(it.p))&&!(hideMap&&it.src==='map');
 let snapOn=localStorage.getItem('fp_snap')!=='0',snapView=false;
 /* the angle things snap to when "Snap to view" is on: items then sit straight on screen */
 const viewTh=()=>snapView?(((-cam.r)%360+540)%360-180):null;
@@ -84,14 +84,14 @@ function groupFrame(m){if(!m.length)return null;const big=m.reduce((a,b)=>b.w*b.
  const u=(x0+x1)/2,v=(y0+y1)/2;return{cx:u*c-v*s,cy:u*s+v*c,w:x1-x0,d:y1-y0,rot:big.rot||0};}
 function findBad(){const bad=new Set(),S=st.items.filter(solid),B=S.map(aabb),F=st.field;
  for(let i=0;i<S.length;i++){const a=S[i],ab=B[i];
-  for(let j=i+1;j<S.length;j++){const b=S[j],bb=B[j];if(a.p===b.id||b.p===a.id)continue;
+  for(let j=i+1;j<S.length;j++){const b=S[j],bb=B[j];if(a.p===b.id||b.p===a.id||(a.src==='map'&&b.src==='map'))continue;
    if(ab.x1<=bb.x0||bb.x1<=ab.x0||ab.y1<=bb.y0||bb.y1<=ab.y0)continue;
    if(obbHit(a,b)){bad.add(a.id);bad.add(b.id);}}}
  return bad;}
 const lum=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return 1;const n=parseInt(m[1],16);return((n>>16&255)*.299+(n>>8&255)*.587+(n&255)*.114)/255;};
 
 /* ================= 2D drawing ================= */
-function layer(it){const k=K(it);if(k==='label'||k==='pin')return 4;if(it.p)return 2;if(['mark','park','path'].includes(k))return 0;if(isHost(it))return 1;return 3;}
+function layer(it){const k=K(it);if(k==='label'||k==='pin')return 4;if(it.p)return 2;if(['road','lot'].includes(k))return -1;if(k==='tree')return 1.5;if(['mark','park','path'].includes(k))return 0;if(isHost(it))return 1;return 3;}
 function flipOf(rot){const a=(((rot+cam.r)%360)+360)%360;return a>90&&a<=270?180:0;}
 function drawItem(it,px,bad){
  const d=D(it),k=K(it),hw=it.w/2,hd=it.d/2,c=it.col||d.col,sw=fm(px*1.5),ro=RO();
@@ -132,6 +132,11 @@ function drawItem(it,px,bad){
     s+=`<text transform="translate(${fm((p[0]+q[0])/2-uy*o*(fl?-1:1))} ${fm((p[1]+q[1])/2+ux*o*(fl?-1:1))}) rotate(${fm(a)})" y="${fm(f*.36)}" font-size="${fm(f)}" text-anchor="middle" fill="#ffd9a0" stroke="#0d0820" stroke-width="${fm(3*px)}" paint-order="stroke" font-weight="800" pointer-events="none">${fmtL(L)}</text>`;}
    break;}
   case 'people':{s+=R('#000',0,'none',0);const sp=pplSpots(it);for(const[x,y]of sp)s+=`<ellipse cx="${fm(x)}" cy="${fm(y)}" rx=".22" ry=".13" fill="${c}" stroke="#0d0820" stroke-width=".02"/><circle cx="${fm(x)}" cy="${fm(y)}" r=".1" fill="#e8b98f" stroke="#0d0820" stroke-width=".02"/>`;break;}
+  case 'tree':{const r=Math.min(hw,hd);s+=`<circle r="${fm(r)}" fill="${c}" fill-opacity=".88" stroke="#1d3d1a" stroke-width="${sw}"/><circle cx="${fm(-r*.22)}" cy="${fm(-r*.22)}" r="${fm(r*.55)}" fill="#fff" fill-opacity=".13" pointer-events="none"/><circle r="${fm(Math.max(.12,r*.09))}" fill="#5a3d22" pointer-events="none"/>`;break;}
+  case 'bldg':case 'lot':{const P=polyL(it),dd='M'+P.map(p=>fm(p[0])+' '+fm(p[1])).join('L')+'Z';
+   s+=k==='bldg'?`<path d="${dd}" fill="${c}" fill-opacity=".92" stroke="#3a3348" stroke-width="${fm(px*1.6)}" stroke-linejoin="round"/>`:`<path d="${dd}" fill="url(#hatch)" stroke="${c}" stroke-width="${fm(px*1.4)}"/><path d="${dd}" fill="${c}" fill-opacity=".22" pointer-events="none"/>`;break;}
+  case 'road':{const P=polyL(it),ww=it.ww||6,dd='M'+P.map(p=>fm(p[0])+' '+fm(p[1])).join('L');
+   s+=`<path d="${dd}" fill="none" stroke="${c}" stroke-opacity=".9" stroke-width="${fm(ww)}" stroke-linejoin="round"/>`+(ww>=5?`<path d="${dd}" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="${fm(Math.max(.12,ww*.025))}" stroke-dasharray="3 3" pointer-events="none"/>`:'');break;}
   case 'pole':s+=R('#000',0,'none',0)+`<circle r="${fm(Math.max(hw,3*px))}" fill="${c}" stroke="#fff" stroke-width="${sw}"/>`;break;
   case 'gate':s+=R(c,.3,c,fm(px*2))+`<path d="M${fm(-hw*.35)} ${fm(-hd)}L0 ${fm(hd)}L${fm(hw*.35)} ${fm(-hd)}Z" fill="${c}"/>`;break;
   case 'fence':s+=`<rect x="${fm(-hw)}" y="${fm(-Math.max(hd,5*px))}" width="${fm(it.w)}" height="${fm(Math.max(it.d,10*px))}" fill="#000" fill-opacity="0"/>`+R(c,1,'none',0);break;
@@ -147,7 +152,7 @@ function itemText(it,px,k,c){
  const name=nameOf(it);
  if(k==='label'){const f=it.d*.62,fl=flipOf(it.rot);return`<text transform="rotate(${fl})" font-size="${fm(f)}" text-anchor="middle" dominant-baseline="central" fill="${c}" font-weight="800" pointer-events="none">${esc(name)}</text>`;}
  if(k==='pin'){const f=11*px,r=Math.min(it.w,it.d)/2;return`<text transform="rotate(${-it.rot-cam.r})" y="${fm(r+f*1.25)}" font-size="${fm(f)}" text-anchor="middle" fill="#fff" font-weight="700" pointer-events="none" paint-order="stroke" stroke="#07040f" stroke-width="${fm(3*px)}">${esc(name)}</text>`;}
- if(k==='pole'||k==='fence')return'';
+ if(k==='pole'||k==='fence'||k==='tree'||k==='road'||k==='lot')return'';if(k==='bldg'&&!it.n)return'';
  const size=fmtWD(it.w,it.d),opaque=['arabian','pagoda','canopy','table','round','counter','box','truck','stage'].includes(k);
  const tc=opaque&&lum(c)>.62?'#1a1030':'#fff';
  if(isHost(it)&&kids(it).length){const f=12*px,txt=name+' · '+size,w=txt.length*f*.56+f*1.2,fl=flipOf(it.rot),y=(fl?-1:1)*(it.d/2+f*1.3),tp=it.tag||[0,y],mv=!RO();
@@ -156,7 +161,7 @@ function itemText(it,px,k,c){
  let f=12*px;const need=(s,ff)=>s.length*ff*.56;
  while(need(name,f)>L*.92&&f>7.5*px)f*=.9;
  if(need(name,f)>L*.92||f*1.25>C)return'';
- const two=C>f*2.9&&need(size,f*.85)<=L*.92;
+ const two=k!=='bldg'&&C>f*2.9&&need(size,f*.85)<=L*.92;
  return`<g transform="rotate(${r})" pointer-events="none"><text y="${fm(two?-f*.12:f*.36)}" font-size="${fm(f)}" text-anchor="middle" font-weight="700" fill="${tc}">${esc(name)}</text>${two?`<text y="${fm(f*1.02)}" font-size="${fm(f*.85)}" text-anchor="middle" fill="${tc}" fill-opacity=".8">${esc(size)}</text>`:''}</g>`;
 }
 /* size lines: o = {cx,cy,w,d,rot,a,b,col,ot,oid,px,sa,sb,pre} */
@@ -240,7 +245,7 @@ function selSvg(px){
   g+=`<g transform="translate(${fm(one.x)} ${fm(one.y)}) rotate(${fm(one.rot)})"><path d="M0 ${fm(-hd)}V${fm(-hd-rl)}" stroke="#22d3ee" stroke-width="${fm(1.4*px)}" pointer-events="none"/><circle cx="0" cy="${fm(-hd-rl)}" r="${fm(h*.7)}" fill="#fff" stroke="#22d3ee" stroke-width="${fm(2*px)}" data-h="rot" style="cursor:grab"/><rect x="${fm(hw-h/2)}" y="${fm(hd-h/2)}" width="${fm(h)}" height="${fm(h)}" fill="#fff" stroke="#22d3ee" stroke-width="${fm(2*px)}" data-h="size" style="cursor:nwse-resize"/></g>`;}
  return g;}
 function viewRect(){const{W,H}=stageSize(),b={x0:1e9,y0:1e9,x1:-1e9,y1:-1e9};for(const[sx,sy]of[[-W/2,-H/2],[W/2,-H/2],[W/2,H/2],[-W/2,H/2]]){const[u,v]=unrot(sx,sy);const x=cam.x+u/cam.s,y=cam.y+v/cam.s;b.x0=Math.min(b.x0,x);b.y0=Math.min(b.y0,y);b.x1=Math.max(b.x1,x);b.y1=Math.max(b.y1,y);}return b;}
-function workArea(pad){const its=st.items;let b;if(its.length)b=unionBox(its.map(aabb));else{const F=st.field;b={x0:0,y0:0,x1:F.w,y1:F.d};}const p=pad??0;return{x0:b.x0-p,y0:b.y0-p,x1:b.x1+p,y1:b.y1+p};}
+function workArea(pad){let its=st.items.filter(i=>i.src!=='map');if(!its.length&&!st.items.length)its=[];let b;if(its.length)b=unionBox(its.map(aabb));else{const F=st.field;b={x0:0,y0:0,x1:F.w,y1:F.d};}const p=pad??0;return{x0:b.x0-p,y0:b.y0-p,x1:b.x1+p,y1:b.y1+p};}
 function scene(sc,live,vb){
  const px=1/sc,F=st.field,base=UNIT==='ft'?1/FT:1,U=st.under;let g='';
  g+=`<defs><pattern id="gm" width="${fm(base)}" height="${fm(base)}" patternUnits="userSpaceOnUse"><path d="M${fm(base)} 0H0V${fm(base)}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="${fm(px)}"/></pattern><pattern id="gM" width="${fm(base*10)}" height="${fm(base*10)}" patternUnits="userSpaceOnUse"><path d="M${fm(base*10)} 0H0V${fm(base*10)}" fill="none" stroke="rgba(255,255,255,.26)" stroke-width="${fm(px*1.2)}"/></pattern><pattern id="plank" width="0.6" height="100" patternUnits="userSpaceOnUse"><path d="M0 0V100" stroke="rgba(90,70,48,.35)" stroke-width=".03"/></pattern><pattern id="hatch" width="1.2" height="1.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V1.2" stroke="rgba(220,225,240,.42)" stroke-width=".35"/></pattern></defs>`;
@@ -254,6 +259,7 @@ function scene(sc,live,vb){
  for(const o of ord)g+=drawItem(o[2],px,bad.has(o[2].id));
  g+=dimsSvg(sc)+pinsSvg(px);
  if(live){g+=gapSvg(px)+selSvg(px)+toolSvg(px);
+  if(drag&&drag.m==='grab')g+=grabSvg(px);
   if(drag&&drag.m==='box'){const B=vBounds([drag.a,drag.b]),P=[[B.x0,B.y0],[B.x1,B.y0],[B.x1,B.y1],[B.x0,B.y1]].map(fromV);g+=`<path d="M${P.map(q=>fm(q[0])+' '+fm(q[1])).join('L')}Z" fill="rgba(34,211,238,.1)" stroke="#22d3ee" stroke-width="${fm(px)}" pointer-events="none"/>`;}
   if(cal)for(const p of cal.pts)g+=`<circle cx="${fm(p[0])}" cy="${fm(p[1])}" r="${fm(6*px)}" fill="#ffd166" stroke="#000" stroke-width="${fm(px)}" pointer-events="none"/>`;}
  return g;}
@@ -269,7 +275,7 @@ function zoomAt(f,cx,cy){const{W,H,L,T}=stageSize(),[u,v]=unrot(cx-L-W/2,cy-T-H/
 function turnView(a,abs){cam.r=abs?a:cam.r+a;cam.r=((cam.r%360)+540)%360-180;render();}
 
 /* ================= history + saving ================= */
-const snap=()=>JSON.stringify({name:st.name,field:st.field,items:st.items,groups:st.groups,lib:st.lib,geo:st.geo||null,s360:st.s360||null});
+const snap=()=>JSON.stringify({name:st.name,field:st.field,items:st.items,groups:st.groups,lib:st.lib,geo:st.geo||null,s360:st.s360||null,mapOrig:st.mapOrig||null});
 function push(pre){hist.push(pre||snap());if(hist.length>100)hist.shift();redoS=[];}
 function restore(s){const o=JSON.parse(s);Object.assign(st,o);sel=new Set([...sel].filter(id=>byId(id)));if(selG&&!st.groups.find(g=>g.id===selG))selG=null;}
 function undo(){if(RO()||!hist.length)return;redoS.push(snap());restore(hist.pop());changed();}
@@ -301,8 +307,8 @@ function loadData(d){const n=newPlan();st=Object.assign(n,d||{});st.items=(st.it
 /* ================= edit actions ================= */
 function nextName(pre){let m=0;const re=new RegExp('^'+pre+'(\\d+)$');for(const it of st.items){const r=re.exec(it.n||'');if(r)m=Math.max(m,+r[1]);}return pre+(m+1);}
 function snapPos(it){if(!snapOn)return;const g=snapStep(),a=viewTh()!=null?th90(viewTh()):0,b=fbox(it,a);let dx=Math.round(b.x0/g)*g-b.x0,dy=Math.round(b.y0/g)*g-b.y0;if(a)[dx,dy]=rotXY(dx,dy,a);it.x+=dx;it.y+=dy;}
-function adopt(h){for(const it of st.items){if(it===h||isHost(it)||it.p||groupOf(it.id))continue;if(inside(h,it.x,it.y))it.p=h.id;}}
-function reparent(it){if(isHost(it))return;const h=hostAt(it.x,it.y,it);it.p=h?h.id:null;}
+function adopt(h){for(const it of st.items){if(it===h||isHost(it)||it.p||it.src==='map'||groupOf(it.id))continue;if(inside(h,it.x,it.y))it.p=h.id;}}
+function reparent(it){if(isHost(it))return;if(it.src==='map'){it.p=null;return;}const h=hostAt(it.x,it.y,it);it.p=h?h.id:null;}
 function placeLayout(key,cx,cy){
  const L=layoutItems(key);if(!L.length)return;push();const made=[];
  for(const s of L){const d=CATALOG[s.t];const it={id:uid(),t:s.t,n:s.n||'',x:fm(cx+s.x),y:fm(cy+s.y),w:s.w,d:s.d,rot:s.rot||0,col:s.col||d.col,p:null,dim:{on:1}};
@@ -416,13 +422,13 @@ svg.addEventListener('pointermove',e=>{
  switch(drag.m){
   case 'pan':{const dx=e.clientX-drag.c0[0],dy=e.clientY-drag.c0[1];if(Math.abs(dx)+Math.abs(dy)>3)drag.click=false;const[u,v]=unrot(dx,dy);cam.x=drag.cam0.x-u/cam.s;cam.y=drag.cam0.y-v/cam.s;render();return;}
   case 'vrot':{let a=drag.r0+(e.clientX-drag.x0)*.4;if(e.shiftKey)a=Math.round(a/15)*15;turnView(a,true);return;}
-  case 'box':drag.b=w;render();return;
+  case 'box':case 'grab':drag.b=w;render();return;
   case 'move':{let dx=w[0]-drag.w0[0],dy=w[1]-drag.w0[1];if(!drag.changed&&Math.hypot(dx,dy)*cam.s<3)return;mark();
    const b0=drag.box0,th=drag.th||0;if(th)[dx,dy]=rotXY(dx,dy,-th);
    if(!alt){if(snapOn){const g=snapStep();dx=Math.round((b0.x0+dx)/g)*g-b0.x0;dy=Math.round((b0.y0+dy)/g)*g-b0.y0;}
     const thr=8/cam.s,mv=new Set(drag.recs.map(r=>r.it.id));let bx=null,by=null;
     const nb={x0:b0.x0+dx,x1:b0.x1+dx,y0:b0.y0+dy,y1:b0.y1+dy},F=st.field;
-    const cands=st.items.filter(i=>!mv.has(i.id)&&(!th||Math.abs(th90(i.rot-th))<.5)).map(i=>fbox(i,th));
+    const cands=st.items.filter(i=>!mv.has(i.id)&&!['road','lot'].includes(K(i))&&shown(i)&&(!th||Math.abs(th90(i.rot-th))<.5)).map(i=>fbox(i,th));
     for(const o of cands){const nearY=o.y1>nb.y0-4&&o.y0<nb.y1+4,nearX=o.x1>nb.x0-4&&o.x0<nb.x1+4;
      if(nearY)for(const a of[nb.x0,nb.x1])for(const v of[o.x0,o.x1]){const df=v-a;if(Math.abs(df)<thr&&(bx===null||Math.abs(df)<Math.abs(bx)))bx=df;}
      if(nearX)for(const a of[nb.y0,nb.y1])for(const v of[o.y0,o.y1]){const df=v-a;if(Math.abs(df)<thr&&(by===null||Math.abs(df)<Math.abs(by)))by=df;}}
@@ -430,7 +436,7 @@ svg.addEventListener('pointermove',e=>{
    if(th)[dx,dy]=rotXY(dx,dy,th);
    for(const r of drag.recs){r.it.x=r.x+dx;r.it.y=r.y+dy;}render();return;}
   case 'size':{mark();const it=drag.it,r=it.rot*deg,vx=w[0]-drag.A[0],vy=w[1]-drag.A[1];let lx=vx*Math.cos(r)+vy*Math.sin(r),ly=-vx*Math.sin(r)+vy*Math.cos(r);
-   const g=alt||!snapOn?.01:snapStep();it.w=Math.max(.2,Math.round(lx/g)*g);it.d=Math.max(.1,Math.round(ly/g)*g);if(K(it)==='round')it.d=it.w;
+   const g=alt||!snapOn?.01:snapStep();it.w=Math.max(.2,Math.round(lx/g)*g);it.d=Math.max(.1,Math.round(ly/g)*g);if(K(it)==='round'||K(it)==='tree')it.d=it.w;
    const c=toW({x:drag.A[0],y:drag.A[1],rot:it.rot},it.w/2,it.d/2);it.x=c[0];it.y=c[1];render();return;}
   case 'rot':{mark();const it=drag.it;let a=Math.atan2(w[1]-it.y,w[0]-it.x)/deg+90;a=e.shiftKey?Math.round(a/15)*15:Math.round(a);a=((a%360)+360)%360;it.rot=a;
    const da=(a-drag.rot0)*deg;for(const[k,x,y,r0]of drag.kids){const dx=x-it.x,dy=y-it.y;k.x=it.x+dx*Math.cos(da)-dy*Math.sin(da);k.y=it.y+dx*Math.sin(da)+dy*Math.cos(da);k.rot=((r0+a-drag.rot0)%360+360)%360;}render();return;}
@@ -448,6 +454,7 @@ function endPtr(e){
  if(pinch){if(ptrs.size<2)pinch=null;drag=null;return;}
  if(!drag)return;const d=drag;drag=null;
  if(d.m==='pan'&&d.click){if(sel.size||selG){sel.clear();selG=null;inGroup=null;render();renderPanel();}return;}
+ if(d.m==='grab'){runGrab(d.a,d.b);return;}
  if(d.m==='box'){const B=vBounds([d.a,d.b]);sel=new Set(d.base);for(const it of st.items.filter(shown)){const[u,v]=toV([it.x,it.y]);if(u>=B.x0&&u<=B.x1&&v>=B.y0&&v<=B.y1)sel.add(it.id);}selG=null;render();renderPanel();return;}
  if(d.m==='dim'&&!d.changed){const ti=tapInfo,pv=ti&&ti.prev;if(pv&&pv.id===ti.id&&ti.t-pv.t<400){push();if(d.ot==='i'){const it=byId(d.oid);if(it)it.dim={...(it.dim||{}),on:0};}else{const g=st.groups.find(x=>x.id===d.oid);if(g)g.dim={...(g.dim||{}),on:0};}tapInfo=null;changed();}return;}
  if(d.m==='walk'){if(wEnd(d.b))changed();else render();return;}
@@ -536,7 +543,8 @@ function renderPanel(){
   if(k==='shell'){const wl=it.wl??d.wl??'lbr',O=[['lbr',LANG==='en'?'3 walls (closed)':'3 dinding (tertutup)'],['lb',LANG==='en'?'Corner: back + left':'Sudut: belakang + kiri'],['br',LANG==='en'?'Corner: back + right':'Sudut: belakang + kanan'],['b',LANG==='en'?'Open: back wall only':'Terbuka: dinding belakang sahaja'],['',LANG==='en'?'No walls (island)':'Tiada dinding (pulau)']];
    h+=`<div class="f"><label>${LANG==='en'?'Walls':'Dinding'}</label><select data-f="wl" ${dis}>${O.map(([v,l])=>`<option value="${v}" ${v===wl?'selected':''}>${l}</option>`).join('')}</select></div>`;}
   if(d.cat==='tent')h+=`<div class="f"><label>${t('type')}</label><select data-f="k" ${dis}>${['marquee','arabian','pagoda','canopy'].map(x=>`<option value="${x}" ${x===k?'selected':''}>${esc(nm(CATALOG[{marquee:'mq10x10',arabian:'ar6',pagoda:'pg3',canopy:'cn3'}[x]].n))}</option>`).join('')}</select></div>`;
-  else h+=`<div class="f"><label>${t('type')}</label><div class="small">${esc(nm(d.n))}${it.p?' · '+(LANG==='en'?'inside ':'dalam ')+esc(nameOf(byId(it.p)||{n:'?'})):''}</div></div>`;
+  else h+=`<div class="f"><label>${t('type')}</label><div class="small">${esc(nm(d.n))}${it.p?' · '+(LANG==='en'?'inside ':'dalam ')+esc(nameOf(byId(it.p)||{n:'?'})):''}${it.src==='map'?' · '+(it.sv==='img'?(LANG==='en'?'found in the satellite picture':'dikesan dari gambar satelit'):'© OpenStreetMap'):''}</div></div>`;
+  if(k==='road')h+=`<div class="row2">${uIn('ww',it.ww||6,LANG==='en'?'Road width':'Lebar jalan')}<div></div></div>`;
   if(k==='walk')h+=`<div class="row2">${uIn('ww',it.ww||1.2,t('width'))}<div class="f"><label>${LANG==='en'?'Length':'Panjang'}</label><div class="small"><b>${fmtL(walkLen(it))}</b> · ${(it.pts||[]).length-1} ${LANG==='en'?'pieces':'bahagian'}</div></div></div><p class="small">${LANG==='en'?'Pull the orange arrow at an end to build more. Drag a white corner to bend it, an orange square to slide a piece. Double-click a corner to remove it.':'Tarik anak panah oren di hujung untuk sambung. Seret bulatan putih untuk bengkok, petak oren untuk alih satu bahagian. Klik dua kali bulatan untuk buang.'}</p>`;
   else h+=`<div class="row2">${uIn('w',it.w,t('width'))}${uIn('d',it.d,t('depth'))}</div>`;
   h+=`<div class="row2"><div class="f"><label>${t('rot')}</label><div class="u"><input data-f="rot" inputmode="numeric" value="${fm(it.rot)}" ${dis}><em>°</em></div></div>${solid(it)||k==='truck'||k==='walk'?uIn('h',Hh(it),t('h3d')):'<div></div>'}</div>`;
@@ -589,8 +597,9 @@ $('panel').addEventListener('change',e=>{
  else if(f==='plat'){const v=fromU(num(el.value));if(v>=0&&v<=3)it.plat=fm(v);}
  else if(f==='sw'){it.sw=el.checked?1:0;}
  else if(f==='bay'){it.bay=+el.value;it.dr=[];it.op=[];}
+ else if(f==='ww'&&K(it)==='road'){const v=fromU(num(el.value));if(v>=.5&&v<=60){const o=it.ww||6;it.ww=fm(v);it.w=fm(Math.max(v,it.w-o+v));it.d=fm(Math.max(v,it.d-o+v));}}
  else if(f==='ww'){const v=fromU(num(el.value));if(v>=.3&&v<=20){it.ww=fm(v);fixWalk(it);}}
- else if(f==='w'||f==='d'){const v=fromU(num(el.value));if(v>0){const A=toW(it,-it.w/2,-it.d/2);it[f]=fm(v);if(K(it)==='round'){it.w=it.d=fm(v);}const c=toW({x:A[0],y:A[1],rot:it.rot},it.w/2,it.d/2);it.x=c[0];it.y=c[1];if(isHost(it))adopt(it);}}
+ else if(f==='w'||f==='d'){const v=fromU(num(el.value));if(v>0){const A=toW(it,-it.w/2,-it.d/2);it[f]=fm(v);if(K(it)==='round'||K(it)==='tree'){it.w=it.d=fm(v);}const c=toW({x:A[0],y:A[1],rot:it.rot},it.w/2,it.d/2);it.x=c[0];it.y=c[1];if(isHost(it))adopt(it);}}
  else if(f==='rot'){const v=num(el.value);if(isFinite(v)){const a=((v%360)+360)%360,da=(a-it.rot)*deg;if(isHost(it))for(const k of kids(it)){const dx=k.x-it.x,dy=k.y-it.y;k.x=it.x+dx*Math.cos(da)-dy*Math.sin(da);k.y=it.y+dx*Math.sin(da)+dy*Math.cos(da);k.rot=((k.rot+a-it.rot)%360+360)%360;}it.rot=a;}}
  else if(f==='h'){const v=fromU(num(el.value));if(v>=0)it.h=fm(v);}
  else if(f==='col')it.col=el.value;
@@ -609,7 +618,7 @@ $('fileImg').addEventListener('change',async e=>{
 
 /* ================= count list ================= */
 function renderCount(){
- const its=st.items,F=st.field,cats={tent:[],booth:[],area:[],misc:[],mine:[]};
+ const its=st.items.filter(i=>i.src!=='map'),F=st.field,cats={tent:[],booth:[],area:[],misc:[],mine:[]};
  for(const it of its)(cats[D(it).cat]||cats.misc).push(it);
  const by=list=>{const m=new Map();for(const it of list){const key=(D(it).own?nameOf(it):nm(D(it).n))+' '+(isWalk(it)?fmtL(walkLen(it))+' × '+fmtL(it.ww||1.2):fmtWD(it.w,it.d));m.set(key,(m.get(key)||0)+1);}return[...m.entries()].sort((a,b)=>b[1]-a[1]);};
  const sub=list=>by(list).map(([a,b])=>`<div class="cnt sub"><span>${esc(a)}</span><b>×${b}</b></div>`).join('');
@@ -630,8 +639,8 @@ function renderCount(){
 
 /* ================= 3D ================= */
 let V=null,v3T=null;
-async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261230l');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
-function build3D(){if(!V)return;V.build(hideIn?{...st,items:st.items.filter(shown)}:st,{pins:pins3D(),map:mapOn(),area:workArea(),key:pid});ground3D(V);}
+async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261230m');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
+function build3D(){if(!V)return;V.build({...st,items:st.items.filter(shown)},{pins:pins3D(),map:mapOn(),area:workArea(),key:pid});ground3D(V);}
 const api3D={
  ro:()=>RO(),sel:()=>[...sel].filter(id=>byId(id)),
  centre:()=>selCentre(topMovers(selItems())),
@@ -655,7 +664,7 @@ const api3D={
  dimEnd(pre){push(pre);changed();}};
 function upd3D(){if(!V||(view!=='3d'&&!showMini))return;clearTimeout(v3T);v3T=setTimeout(build3D,200);}
 async function setView(v){
- view=v;document.querySelectorAll('#segView button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ view=v;document.body.classList.toggle('is3d',v==='3d');if(v==='3d'&&tool){tool=null;$('rulerBtn').classList.remove('on');$('areaBtn').classList.remove('on');$('grabBtn').classList.remove('on');}document.querySelectorAll('#segView button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  $('v3').hidden=v!=='3d';
  if(v==='3d'){const vw=await viewer();vw.mount($('v3c'));build3D();}
  else{if(V){if(showMini){V.mount($('mini3d'));build3D();}else V.unmount();}render();}}
@@ -741,7 +750,7 @@ $('pngBtn').onclick=async()=>{
  if(view==='3d'&&V){toast(t('saving'));const url=V.shot(3000);dl(url,'png');return;}
  const B=workArea(),F={w:Math.max(B.x1-B.x0,8),d:Math.max(B.y1-B.y0,6)},m=Math.max(F.w,F.d)*.06+4,ox=B.x0-m,oy=B.y0-m,PW=F.w+2*m,PH=F.d+2*m;let W=Math.max(2400,Math.round(PW*50));if(W*W*PH/PW>14e6)W=Math.floor(Math.sqrt(14e6*PW/PH));W=Math.max(1600,Math.min(8000,W));
  const sc=W/PW,Hh2=Math.round(PH*sc),hk=W/2400,head=Math.round(120*hk);
- const r0=cam.r;cam.r=0;const inner=scene(sc,false,{x0:ox,y0:oy,x1:ox+F.w+2*m,y1:oy+F.d+2*m}),title=(cam.r=r0,esc(st.name)),sub=esc((LANG==='en'?'Top view':'Pandangan atas')+' · '+fmtWD(F.w,F.d)+' · '+new Date().toLocaleDateString(LANG==='en'?'en-GB':'ms-MY'));
+ const r0=cam.r;cam.r=0;const inner=scene(sc,false,{x0:ox,y0:oy,x1:ox+F.w+2*m,y1:oy+F.d+2*m}),title=(cam.r=r0,esc(st.name)),sub=esc((LANG==='en'?'Top view':'Pandangan atas')+' · '+fmtWD(F.w,F.d)+' · '+new Date().toLocaleDateString(LANG==='en'?'en-GB':'ms-MY')+(st.items.some(i=>i.src==='map'&&shown(i))?' · © OpenStreetMap':''));
  const doc=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${Hh2+head}" viewBox="0 0 ${W} ${Hh2+head}" font-family="Inter,Segoe UI,Arial,sans-serif"><rect width="100%" height="${head}" fill="#0d0820"/><g transform="scale(${hk})"><text x="48" y="62" font-size="42" font-weight="800" fill="#ffffff">${title}</text><text x="48" y="100" font-size="24" fill="#b9addb">${sub}</text><text x="${fm(W/hk-48)}" y="70" font-size="30" font-weight="900" fill="#7df3ff" text-anchor="end" letter-spacing="4">FREEDOME PLANNER</text></g><svg x="0" y="${head}" width="${W}" height="${Hh2}" viewBox="${fm(ox)} ${fm(oy)} ${fm(F.w+2*m)} ${fm(F.d+2*m)}">${inner}</svg></svg>`;
  const img=new Image();img.onload=async()=>{const c=document.createElement('canvas');c.width=W;c.height=Hh2+head;const x=c.getContext('2d');x.fillStyle='#0d0820';x.fillRect(0,0,W,Hh2+head);if(mapOn()){toast(t('saving'));await mapToCanvas(x,{x0:ox,y0:oy,x1:ox+F.w+2*m,y1:oy+F.d+2*m},sc,0,head);}x.drawImage(img,0,0);try{dl(c.toDataURL('image/png'),'png');}catch(e){toast('⚠ PNG');}};
  img.onerror=()=>toast('⚠ PNG');img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(doc);};

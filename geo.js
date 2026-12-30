@@ -48,7 +48,8 @@ async function mapToCanvas(ctx,reg,ppm,ox=0,oy=0,base){
 /* ---------- tools: ruler, draw the field on the map, move the map ---------- */
 let tool=null; // {k:'ruler'|'field', pts:[], cur:[x,y]}
 let mapMove=false;
-function setTool(k){tool=tool&&tool.k===k?null:(k?{k,pts:[],cur:null}:null);$('rulerBtn').classList.toggle('on',!!tool&&tool.k==='ruler');$('areaBtn').classList.toggle('on',!!tool&&tool.k==='area');
+function setTool(k){tool=tool&&tool.k===k?null:(k?{k,pts:[],cur:null}:null);$('rulerBtn').classList.toggle('on',!!tool&&tool.k==='ruler');$('areaBtn').classList.toggle('on',!!tool&&tool.k==='area');$('grabBtn').classList.toggle('on',!!tool&&tool.k==='grab');
+ if(tool&&tool.k==='grab')toast(tx('Seret satu kotak di atas peta. Bangunan, jalan dan pokok dalam kotak itu akan dibina. Esc = batal','Drag a box over the map. Buildings, roads and trees inside it will be built. Esc = cancel'));
  if(tool&&tool.k==='area')toast(tx('Ketik titik di sekeliling kawasan. Ketik titik pertama (atau klik dua kali) untuk tutup. Esc = tutup alat','Tap points around the area. Tap the first point (or double-click) to close it. Esc = close the tool'));
  if(tool&&tool.k==='ruler')toast(tx('Klik titik mula, kemudian titik akhir. Esc = tutup','Click a start point, then an end point. Esc = close'));
  if(tool&&tool.k==='field')toast(tx('Klik penjuru 1 padang, kemudian penjuru 2 (sisi lebar), kemudian satu titik di sisi bertentangan','Click field corner 1, then corner 2 (the width side), then a point on the opposite side'));render();}
@@ -83,6 +84,7 @@ function applyField(r){ // new field = the drawn rectangle; everything already p
  st.field={w:fm(r.w),d:fm(r.d)};st.geo={...G,lat:ll[0],lng:ll[1],ax:0,ay:0,rot:((G.rot+r.phi*180/Math.PI)%360+360)%360};
  st.under=null;tool=null;fitField();changed();toast(tx('Padang ikut peta: ','Field from the map: ')+fmtWD(st.field.w,st.field.d));}
 function geoDown(e,w){
+ if(tool&&tool.k==='grab'){if(e.button===0)drag={m:'grab',a:w,b:w};return true;}
  if(tool&&tool.k==='area'){if(e.button!==0)return true;const p=e.altKey?w:snapPt(w),P=tool.pts,now=Date.now();
   if(!P.length)tool.done=null;
   const near0=P.length>=3&&Math.hypot(p[0]-P[0][0],p[1]-P[0][1])<12/cam.s,dbl=P.length>=3&&tool.lt&&now-tool.lt<350;
@@ -188,7 +190,7 @@ async function openPin(id){
  const S=st.s360;if(!S)return;const i=S.pts.findIndex(x=>x.id===id);if(i<0)return;panoIdx=i;const p=S.pts[i];
  $('pano').hidden=false;$('panoT').textContent=p.t;$('panoN').textContent=(i+1)+' / '+S.pts.length;panoMsg('<p>'+t('saving').replace('…','')+'…</p>');
  try{
-  if(!PANO){const m=await import('./pano.js?v=20261230l');PANO=m.createPano($('panoC'));}
+  if(!PANO){const m=await import('./pano.js?v=20261230m');PANO=m.createPano($('panoC'));}
   const tk=await s360Token();let path=p.path,sv=p.sv||0;
   if(tk&&!path){const r=await s360Get('photos?select=path,start_view&id=eq.'+encodeURIComponent(p.id));if(r[0]){path=r[0].path;sv=r[0].start_view||0;}}
   if(!path)throw new Error('no_path');
