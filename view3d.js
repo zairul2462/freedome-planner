@@ -169,8 +169,11 @@ export function createViewer(){
  let ring=null,walkH=[];
  function showSel(){
   disposeG(selG);ring=null;walkH=[];if(!api)return;const ids=api.sel();if(!ids.length)return;
-  const bb=new THREE.Box3();for(const id of ids){const g=groups.get(id);if(!g)continue;const b=new THREE.Box3().setFromObject(g);bb.union(b);
-   const hb=new THREE.Box3Helper(b,new THREE.Color(CY));hb.material.depthTest=false;hb.renderOrder=20;selG.add(hb);}
+  const bb=new THREE.Box3();for(const id of ids){const g=groups.get(id);if(!g)continue;bb.union(new THREE.Box3().setFromObject(g));
+   /* outline box turned with the item: measure it unturned, then put it in a pivot that turns like the item */
+   const ry=g.rotation.y;g.rotation.y=0;g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g);g.rotation.y=ry;g.updateMatrixWorld(true);
+   b.translate(new THREE.Vector3(-g.position.x,0,-g.position.z));const pv=new THREE.Group();pv.position.set(g.position.x,0,g.position.z);pv.rotation.y=ry;pv.userData.sid=id;
+   const hb=new THREE.Box3Helper(b,new THREE.Color(CY));hb.material.depthTest=false;hb.renderOrder=20;pv.add(hb);selG.add(pv);}
   if(bb.isEmpty()||api.ro())return;
   const c=api.centre(),s=bb.getSize(new THREE.Vector3()),rad=Math.hypot(s.x,s.z)/2+1.2,th=Math.max(.12,rad*.035);
   ring=new THREE.Mesh(new THREE.RingGeometry(rad-th,rad+th,96),ringMat);ring.rotation.x=-Math.PI/2;ring.position.set(c[0],.06,c[1]);ring.renderOrder=21;ring.userData.h='ring';selG.add(ring);
@@ -209,9 +212,10 @@ export function createViewer(){
   if(!drag){if(api&&!e.buttons){setRay(e);el.style.cursor=ray.intersectObjects(handles(),false).length?'grab':'';}return;}
   const w=ground(e);if(!w)return;
   if(drag.m==='move'){let dx=w[0]-drag.w0[0],dz=w[1]-drag.w0[1];if(!drag.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<4)return;drag.moved=true;[dx,dz]=api.snapD(dx,dz,e.altKey);drag.d=[dx,dz];
-   for(const[id,b]of drag.base){const g=groups.get(id);if(g&&b)g.position.set(b[0]+dx,0,b[1]+dz);}selG.position.set(dx,0,dz);}
+   for(const[id,b]of drag.base){const g=groups.get(id);if(g&&b)g.position.set(b[0]+dx,g.position.y,b[1]+dz);}selG.position.set(dx,0,dz);}
   else if(drag.m==='ring'){let a=(Math.atan2(w[1]-drag.c[1],w[0]-drag.c[0])-drag.a0)/DEG;a=e.shiftKey?Math.round(a/15)*15:Math.round(a);drag.a=a;const r=a*DEG,co=Math.cos(r),si=Math.sin(r),c=drag.c;
-   for(const[id,b]of drag.base){const g=groups.get(id);if(!g||!b)continue;const dx=b[0]-c[0],dz=b[1]-c[1];g.position.set(c[0]+dx*co-dz*si,0,c[1]+dx*si+dz*co);g.rotation.y=b[2]-r;}}
+   for(const[id,b]of drag.base){const g=groups.get(id);if(!g||!b)continue;const dx=b[0]-c[0],dz=b[1]-c[1];g.position.set(c[0]+dx*co-dz*si,g.position.y,c[1]+dx*si+dz*co);g.rotation.y=b[2]-r;}
+   for(const pv of selG.children){const g=pv.userData.sid&&groups.get(pv.userData.sid);if(g){pv.position.set(g.position.x,0,g.position.z);pv.rotation.y=g.rotation.y;}}}
   else if(drag.m==='walk'){const P=api.walkMove(drag.b,w,e.altKey);const g=groups.get(drag.id);if(g)g.visible=false;
    if(drag.tmp){disposeG(drag.tmp);scene.remove(drag.tmp);}const W=api.walk(drag.id);drag.tmp=new THREE.Group();walkInto(drag.tmp,P,W.ww||1.2,W.h||.3,W.col||'#c8a97e');scene.add(drag.tmp);
    walkH.forEach(h=>h.visible=false);}});
