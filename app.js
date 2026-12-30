@@ -43,7 +43,6 @@ function hostAt(x,y,ex){let best=null;for(const h of st.items){if(!isHost(h)||h=
 function obbHit(a,b){const A=corners(a),B=corners(b);for(const P of[A,B])for(let i=0;i<2;i++){const p=P[i],q=P[i+1];let ax=q[1]-p[1],ay=p[0]-q[0];const L=Math.hypot(ax,ay)||1;ax/=L;ay/=L;let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;for(const v of A){const d=v[0]*ax+v[1]*ay;a0=Math.min(a0,d);a1=Math.max(a1,d);}for(const v of B){const d=v[0]*ax+v[1]*ay;b0=Math.min(b0,d);b1=Math.max(b1,d);}if(a1<=b0+.01||b1<=a0+.01)return false;}return true;}
 function findBad(){const bad=new Set(),S=st.items.filter(solid),B=S.map(aabb),F=st.field;
  for(let i=0;i<S.length;i++){const a=S[i],ab=B[i];
-  if(ab.x0<-.01||ab.y0<-.01||ab.x1>F.w+.01||ab.y1>F.d+.01)bad.add(a.id);
   for(let j=i+1;j<S.length;j++){const b=S[j],bb=B[j];if(a.p===b.id||b.p===a.id)continue;
    if(ab.x1<=bb.x0||bb.x1<=ab.x0||ab.y1<=bb.y0||bb.y1<=ab.y0)continue;
    if(obbHit(a,b)){bad.add(a.id);bad.add(b.id);}}}
@@ -136,7 +135,7 @@ function dimsSvg(sc){
 function gapSvg(px){
  if(!drag||drag.m!=='move'||!drag.changed)return'';
  const mv=new Set(drag.recs.map(r=>r.it.id)),box=unionBox(drag.movers.map(aabb)),p0=drag.movers[0];
- let cont={x0:0,y0:0,x1:st.field.w,y1:st.field.d};const host=p0.p&&byId(p0.p);if(host)cont=aabb(host);
+ let cont=null;const host=p0.p&&byId(p0.p);if(host)cont=aabb(host);
  const oth=st.items.filter(i=>!mv.has(i.id)&&i!==host&&!['label'].includes(K(i))).map(aabb).filter(o=>!(o.x0<=box.x0&&o.x1>=box.x1&&o.y0<=box.y0&&o.y1>=box.y1));
  const ovY=o=>Math.min(o.y1,box.y1)-Math.max(o.y0,box.y0)>.01,ovX=o=>Math.min(o.x1,box.x1)-Math.max(o.x0,box.x0)>.01;
  const pick=(cands,f)=>{let best=null;for(const o of cands){const g=f(o);if(g>=-.001&&(best===null||g<best.g))best={g,o};}return best;};
@@ -145,10 +144,10 @@ function gapSvg(px){
  const my=(box.y0+box.y1)/2,mx=(box.x0+box.x1)/2,col='#ff7ac8',f=11*px;let g='';
  const line=(x1,y1,x2,y2,v)=>{if(v<.01||v>80)return'';const tx=(x1+x2)/2,ty=(y1+y2)/2,txt=fmtL(v),w=txt.length*f*.58+f*.8;
   return`<path d="M${fm(x1)} ${fm(y1)}L${fm(x2)} ${fm(y2)}" stroke="${col}" stroke-width="${fm(1.3*px)}" stroke-dasharray="${fm(4*px)} ${fm(3*px)}"/><rect x="${fm(tx-w/2)}" y="${fm(ty-f*.78)}" width="${fm(w)}" height="${fm(f*1.56)}" rx="${fm(f*.35)}" fill="${col}"/><text x="${fm(tx)}" y="${fm(ty+f*.36)}" font-size="${fm(f)}" text-anchor="middle" fill="#fff" font-weight="800">${txt}</text>`;};
- g+=L?line(L.o.x1,my,box.x0,my,L.g):line(cont.x0,my,box.x0,my,box.x0-cont.x0);
- g+=Rr?line(box.x1,my,Rr.o.x0,my,Rr.g):line(box.x1,my,cont.x1,my,cont.x1-box.x1);
- g+=T?line(mx,T.o.y1,mx,box.y0,T.g):line(mx,cont.y0,mx,box.y0,box.y0-cont.y0);
- g+=B?line(mx,box.y1,mx,B.o.y0,B.g):line(mx,box.y1,mx,cont.y1,cont.y1-box.y1);
+ g+=L?line(L.o.x1,my,box.x0,my,L.g):(cont?line(cont.x0,my,box.x0,my,box.x0-cont.x0):'');
+ g+=Rr?line(box.x1,my,Rr.o.x0,my,Rr.g):(cont?line(box.x1,my,cont.x1,my,cont.x1-box.x1):'');
+ g+=T?line(mx,T.o.y1,mx,box.y0,T.g):(cont?line(mx,cont.y0,mx,box.y0,box.y0-cont.y0):'');
+ g+=B?line(mx,box.y1,mx,B.o.y0,B.g):(cont?line(mx,box.y1,mx,cont.y1,cont.y1-box.y1):'');
  return`<g pointer-events="none">${g}</g>`;}
 function selSvg(px){
  let g='';const one=sel.size===1&&!selG?byId([...sel][0]):null;
@@ -162,16 +161,17 @@ function selSvg(px){
  if(one&&!RO()){const hw=one.w/2,hd=one.d/2,h=10*px,rl=26*px;
   g+=`<g transform="translate(${fm(one.x)} ${fm(one.y)}) rotate(${fm(one.rot)})"><path d="M0 ${fm(-hd)}V${fm(-hd-rl)}" stroke="#22d3ee" stroke-width="${fm(1.4*px)}" pointer-events="none"/><circle cx="0" cy="${fm(-hd-rl)}" r="${fm(h*.7)}" fill="#fff" stroke="#22d3ee" stroke-width="${fm(2*px)}" data-h="rot" style="cursor:grab"/><rect x="${fm(hw-h/2)}" y="${fm(hd-h/2)}" width="${fm(h)}" height="${fm(h)}" fill="#fff" stroke="#22d3ee" stroke-width="${fm(2*px)}" data-h="size" style="cursor:nwse-resize"/></g>`;}
  return g;}
-function scene(sc,live){
+function viewRect(){const{W,H}=stageSize();return{x0:cam.x-W/2/cam.s,y0:cam.y-H/2/cam.s,x1:cam.x+W/2/cam.s,y1:cam.y+H/2/cam.s};}
+function workArea(pad){const its=st.items;let b;if(its.length)b=unionBox(its.map(aabb));else{const F=st.field;b={x0:0,y0:0,x1:F.w,y1:F.d};}const p=pad??0;return{x0:b.x0-p,y0:b.y0-p,x1:b.x1+p,y1:b.y1+p};}
+function scene(sc,live,vb){
  const px=1/sc,F=st.field,base=UNIT==='ft'?1/FT:1,U=st.under;let g='';
- g+=`<defs><pattern id="gm" width="${fm(base)}" height="${fm(base)}" patternUnits="userSpaceOnUse"><path d="M${fm(base)} 0H0V${fm(base)}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="${fm(px)}"/></pattern><pattern id="gM" width="${fm(base*10)}" height="${fm(base*10)}" patternUnits="userSpaceOnUse"><path d="M${fm(base*10)} 0H0V${fm(base*10)}" fill="none" stroke="rgba(255,255,255,.26)" stroke-width="${fm(px*1.2)}"/></pattern><pattern id="hatch" width="1.2" height="1.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V1.2" stroke="rgba(220,225,240,.42)" stroke-width=".35"/></pattern></defs>`;
+ g+=`<defs><pattern id="gm" width="${fm(base)}" height="${fm(base)}" patternUnits="userSpaceOnUse"><path d="M${fm(base)} 0H0V${fm(base)}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="${fm(px)}"/></pattern><pattern id="gM" width="${fm(base*10)}" height="${fm(base*10)}" patternUnits="userSpaceOnUse"><path d="M${fm(base*10)} 0H0V${fm(base*10)}" fill="none" stroke="rgba(255,255,255,.26)" stroke-width="${fm(px*1.2)}"/></pattern><pattern id="hatch" width="1.2" height="1.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V1.2" stroke="rgba(220,225,240,.42)" stroke-width=".35"/></pattern></defs>`;
  if(U&&U.src){const h=U.w/U.ar,cx=U.x+U.w/2,cy=U.y+h/2,mv=live&&!U.lock&&!RO();
   g+=`<image href="${U.src}" x="${fm(U.x)}" y="${fm(U.y)}" width="${fm(U.w)}" height="${fm(h)}" preserveAspectRatio="none" opacity="${U.op}" transform="rotate(${U.rot||0} ${fm(cx)} ${fm(cy)})"${mv?' data-under="1" style="cursor:move"':' pointer-events="none"'}/>`;
   if(mv)g+=`<rect x="${fm(U.x)}" y="${fm(U.y)}" width="${fm(U.w)}" height="${fm(h)}" fill="none" stroke="#ffd166" stroke-width="${fm(2*px)}" stroke-dasharray="${fm(8*px)} ${fm(4*px)}" transform="rotate(${U.rot||0} ${fm(cx)} ${fm(cy)})" pointer-events="none"/>`;}
- g+=`<g pointer-events="none"><rect width="${F.w}" height="${F.d}" fill="#2f5a2c" fill-opacity="${(U&&U.src)||mapOn()?.1:1}"/>`;
- if(base*sc>=6)g+=`<rect width="${F.w}" height="${F.d}" fill="url(#gm)"/>`;
- g+=`<rect width="${F.w}" height="${F.d}" fill="url(#gM)"/><rect width="${F.w}" height="${F.d}" fill="none" stroke="#9be37f" stroke-width="${fm(2*px)}"/>`;
- const f=13*px;g+=`<text x="${fm(F.w/2)}" y="${fm(-f*.9)}" font-size="${fm(f)}" text-anchor="middle" fill="#d9d0f5" font-weight="700">${fmtL(F.w)}</text><text transform="translate(${fm(-f*.9)} ${fm(F.d/2)}) rotate(-90)" font-size="${fm(f)}" text-anchor="middle" fill="#d9d0f5" font-weight="700">${fmtL(F.d)}</text></g>`;
+ {const R=vb||viewRect(),gx0=Math.floor(R.x0/(base*10))*base*10,gy0=Math.floor(R.y0/(base*10))*base*10,gw=R.x1-gx0,gh=R.y1-gy0,mp=mapOn()||(U&&U.src);
+  g+=`<g pointer-events="none">`;if(base*sc>=6)g+=`<rect x="${fm(gx0)}" y="${fm(gy0)}" width="${fm(gw)}" height="${fm(gh)}" fill="url(#gm)"/>`;
+  g+=`<rect x="${fm(gx0)}" y="${fm(gy0)}" width="${fm(gw)}" height="${fm(gh)}" fill="url(#gM)" opacity="${mp?.6:1}"/></g>`;}
  const bad=findBad(),ord=st.items.map((it,i)=>[layer(it),i,it]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
  for(const o of ord)g+=drawItem(o[2],px,bad.has(o[2].id));
  g+=dimsSvg(sc)+pinsSvg(px);
@@ -184,7 +184,7 @@ function render(){const{W,H}=stageSize();svg.setAttribute('viewBox',`${fm(cam.x-
  $('zPct').textContent=Math.round(cam.s/8*100)+'%';
  const target=110/cam.s,unitM=UNIT==='ft'?1/FT:1;let v=1;for(const n of[1,2,5,10,20,50,100,200,500,1000]){if(n*unitM<=target)v=n;}
  $('scale').querySelector('i').style.width=fm(v*unitM*cam.s)+'px';$('scale').querySelector('span').textContent=v+' '+uName();}
-function fitField(){const{W,H}=stageSize(),F=st.field;cam.s=clamp(Math.min(W/(F.w+12),H/(F.d+16)),.3,400);cam.x=F.w/2;cam.y=F.d/2;render();}
+function fitField(){const{W,H}=stageSize(),b=workArea(),w=Math.max(b.x1-b.x0,8),d=Math.max(b.y1-b.y0,6);cam.s=clamp(Math.min(W/(w*1.15+8),H/(d*1.15+10)),.3,400);cam.x=(b.x0+b.x1)/2;cam.y=(b.y0+b.y1)/2;render();}
 function worldOf(e){const{W,H,L,T}=stageSize();return[cam.x+(e.clientX-L-W/2)/cam.s,cam.y+(e.clientY-T-H/2)/cam.s];}
 function zoomAt(f,cx,cy){const{W,H,L,T}=stageSize(),sx=cx-L-W/2,sy=cy-T-H/2,wx=cam.x+sx/cam.s,wy=cam.y+sy/cam.s;cam.s=clamp(cam.s*f,.3,400);cam.x=wx-sx/cam.s;cam.y=wy-sy/cam.s;render();}
 
@@ -320,7 +320,7 @@ svg.addEventListener('pointermove',e=>{
    if(!alt){if(snapOn){const g=snapStep();dx=Math.round((b0.x0+dx)/g)*g-b0.x0;dy=Math.round((b0.y0+dy)/g)*g-b0.y0;}
     const thr=8/cam.s,mv=new Set(drag.recs.map(r=>r.it.id));let bx=null,by=null;
     const nb={x0:b0.x0+dx,x1:b0.x1+dx,y0:b0.y0+dy,y1:b0.y1+dy},F=st.field;
-    const cands=st.items.filter(i=>!mv.has(i.id)).map(aabb);cands.push({x0:0,y0:0,x1:F.w,y1:F.d});
+    const cands=st.items.filter(i=>!mv.has(i.id)).map(aabb);
     for(const o of cands){const nearY=o.y1>nb.y0-4&&o.y0<nb.y1+4,nearX=o.x1>nb.x0-4&&o.x0<nb.x1+4;
      if(nearY)for(const a of[nb.x0,nb.x1])for(const v of[o.x0,o.x1]){const df=v-a;if(Math.abs(df)<thr&&(bx===null||Math.abs(df)<Math.abs(bx)))bx=df;}
      if(nearX)for(const a of[nb.y0,nb.y1])for(const v of[o.y0,o.y1]){const df=v-a;if(Math.abs(df)<thr&&(by===null||Math.abs(df)<Math.abs(by)))by=df;}}
@@ -440,7 +440,6 @@ function renderPanel(){
   if(!ro)h+=`<div class="btns"><button class="btn p" data-a="group">⛓ ${t('group')}</button></div><div class="btns"><button class="btn" data-a="dup">⧉ ${t('dup')}</button><button class="btn red" data-a="del">🗑 ${t('del')}</button></div><p class="small">${LANG==='en'?'Combine shows one size line for each box plus one for the whole group.':'Gabung tunjuk garis ukuran setiap kotak dan satu lagi untuk seluruh gabungan.'}</p>`;}
  else{const F=st.field,U=st.under;
   h+=`<div class="sec">${t('secPlan')}</div><div class="f"><label>${t('planName')}</label><input data-p="name" value="${esc(st.name)}" ${dis} maxlength="80"></div>`;
-  h+=`<div class="row2">${uIn('fw',F.w,t('field')+' · '+t('width'))}${uIn('fd',F.d,t('field')+' · '+t('depth'))}</div>`;
   if(ro)h+=`<p class="small">👁 ${t('viewOnly')}</p>`;
   h+=mapPanelHtml();
   if(!ro&&!st.geo){h+=`<div class="sec" style="margin-top:14px">${t('secUnder')}</div>`;
@@ -498,19 +497,19 @@ function renderCount(){
  const tents=[...cats.tent,...cats.mine.filter(isHost)],mine=cats.mine.filter(i=>!isHost(i));
  const tArea=tents.reduce((s,i)=>s+i.w*i.d,0),fA=F.w*F.d;
  const used=its.filter(i=>!i.p&&!['label','pin','fence','pole'].includes(K(i))).reduce((s,i)=>s+i.w*i.d,0),pct=fA?Math.min(100,Math.round(used/fA*100)):0,bad=findBad().size;
- let h=`<div class="sec" style="margin-top:16px">${t('secCount')}</div><div class="cnt"><span>${t('field')}</span><b>${fmtWD(F.w,F.d)}</b></div><div class="cnt sub"><span></span><b>${fmtA(fA)}</b></div>`;
+ let h=`<div class="sec" style="margin-top:16px">${t('secCount')}</div>${its.length?(()=>{const b=workArea();return`<div class="cnt"><span>${LANG==='en'?'Whole layout':'Keseluruhan susun atur'}</span><b>${fmtWD(b.x1-b.x0,b.y1-b.y0)}</b></div>`;})():''}`;
  h+=`<div class="cnt"><span>${t('tents')}</span><b>${tents.length}</b></div>${sub(tents)}`;
  h+=`<div class="cnt"><span>${t('booths')}</span><b>${cats.booth.length}</b></div>${sub(cats.booth)}`;
  h+=`<div class="cnt"><span>${t('areas')}</span><b>${cats.area.length}</b></div>${sub(cats.area)}`;
  const oth=[...cats.misc,...mine];h+=`<div class="cnt"><span>${t('others')}</span><b>${oth.length}</b></div>${sub(oth)}`;
- h+=`<div class="cnt"><span>${t('tentArea')}</span><b>${fmtA(tArea)}</b></div><div class="cnt" style="border:0"><span>${t('used')}</span><b>${pct}%</b></div><div class="bar"><i style="width:${pct}%"></i></div>`;
+ h+=`<div class="cnt"><span>${t('tentArea')}</span><b>${fmtA(tArea)}</b></div>`;
  if(bad)h+=`<div class="cnt warn"><span>⚠ ${bad} ${t('overlap')}</span></div>`;
  $('count').innerHTML=h;}
 
 /* ================= 3D ================= */
 let V=null,v3T=null;
 async function viewer(){if(V)return V;try{const m=await import('./view3d.js');V=m.createViewer();}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
-function build3D(){if(!V)return;V.build(st,{pins:pins3D(),map:mapOn()});ground3D(V);}
+function build3D(){if(!V)return;V.build(st,{pins:pins3D(),map:mapOn(),area:workArea()});ground3D(V);}
 function upd3D(){if(!V||(view!=='3d'&&!showMini))return;clearTimeout(v3T);v3T=setTimeout(build3D,200);}
 async function setView(v){
  view=v;document.querySelectorAll('#segView button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
@@ -593,10 +592,10 @@ $('shareBtn').onclick=showShare;
 /* PNG export */
 $('pngBtn').onclick=async()=>{
  if(view==='3d'&&V){const url=V.shot();dl(url,'png');return;}
- const F=st.field,m=Math.max(F.w,F.d)*.06+4,W=2400,sc=W/(F.w+2*m),Hh2=Math.round((F.d+2*m)*sc),head=120;
- const inner=scene(sc,false),title=esc(st.name),sub=esc((LANG==='en'?'Top view':'Pandangan atas')+' · '+fmtWD(F.w,F.d)+' · '+new Date().toLocaleDateString(LANG==='en'?'en-GB':'ms-MY'));
- const doc=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${Hh2+head}" viewBox="0 0 ${W} ${Hh2+head}" font-family="Inter,Segoe UI,Arial,sans-serif"><rect width="100%" height="${head}" fill="#0d0820"/><text x="48" y="62" font-size="42" font-weight="800" fill="#ffffff">${title}</text><text x="48" y="100" font-size="24" fill="#b9addb">${sub}</text><text x="${W-48}" y="70" font-size="30" font-weight="900" fill="#7df3ff" text-anchor="end" letter-spacing="4">FREEDOME PLANNER</text><svg x="0" y="${head}" width="${W}" height="${Hh2}" viewBox="${fm(-m)} ${fm(-m)} ${fm(F.w+2*m)} ${fm(F.d+2*m)}">${inner}</svg></svg>`;
- const img=new Image();img.onload=async()=>{const c=document.createElement('canvas');c.width=W;c.height=Hh2+head;const x=c.getContext('2d');x.fillStyle='#0d0820';x.fillRect(0,0,W,Hh2+head);if(mapOn()){toast(t('saving'));await mapToCanvas(x,{x0:-m,y0:-m,x1:F.w+m,y1:F.d+m},sc,0,head);}x.drawImage(img,0,0);try{dl(c.toDataURL('image/png'),'png');}catch(e){toast('⚠ PNG');}};
+ const B=workArea(),F={w:Math.max(B.x1-B.x0,8),d:Math.max(B.y1-B.y0,6)},m=Math.max(F.w,F.d)*.06+4,ox=B.x0-m,oy=B.y0-m,W=2400,sc=W/(F.w+2*m),Hh2=Math.round((F.d+2*m)*sc),head=120;
+ const inner=scene(sc,false,{x0:ox,y0:oy,x1:ox+F.w+2*m,y1:oy+F.d+2*m}),title=esc(st.name),sub=esc((LANG==='en'?'Top view':'Pandangan atas')+' · '+fmtWD(F.w,F.d)+' · '+new Date().toLocaleDateString(LANG==='en'?'en-GB':'ms-MY'));
+ const doc=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${Hh2+head}" viewBox="0 0 ${W} ${Hh2+head}" font-family="Inter,Segoe UI,Arial,sans-serif"><rect width="100%" height="${head}" fill="#0d0820"/><text x="48" y="62" font-size="42" font-weight="800" fill="#ffffff">${title}</text><text x="48" y="100" font-size="24" fill="#b9addb">${sub}</text><text x="${W-48}" y="70" font-size="30" font-weight="900" fill="#7df3ff" text-anchor="end" letter-spacing="4">FREEDOME PLANNER</text><svg x="0" y="${head}" width="${W}" height="${Hh2}" viewBox="${fm(ox)} ${fm(oy)} ${fm(F.w+2*m)} ${fm(F.d+2*m)}">${inner}</svg></svg>`;
+ const img=new Image();img.onload=async()=>{const c=document.createElement('canvas');c.width=W;c.height=Hh2+head;const x=c.getContext('2d');x.fillStyle='#0d0820';x.fillRect(0,0,W,Hh2+head);if(mapOn()){toast(t('saving'));await mapToCanvas(x,{x0:ox,y0:oy,x1:ox+F.w+2*m,y1:oy+F.d+2*m},sc,0,head);}x.drawImage(img,0,0);try{dl(c.toDataURL('image/png'),'png');}catch(e){toast('⚠ PNG');}};
  img.onerror=()=>toast('⚠ PNG');img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(doc);};
 function dl(url,ext){const a=document.createElement('a');a.href=url;a.download=(st.name||'plan').replace(/[^\w\- ]+/g,'').trim()+'.'+ext;a.click();}
 

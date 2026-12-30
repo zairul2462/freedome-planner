@@ -92,14 +92,14 @@ async function searchPlace(q){
  catch(e){box.innerHTML=`<p class="small">⚠ ${t('offline')}</p>`;}}
 function mapPanelHtml(){
  if(RO())return'';const G=st.geo;let h=`<div class="sec" style="margin-top:14px">🗺 ${tx('PETA SEBENAR','REAL MAP')}</div>`;
- if(!G){h+=`<p class="small">${tx('Letak padang di atas peta satelit sebenar. Saiz kekal tepat (1 m = 1 m di tanah).','Put the field on the real satellite map. Sizes stay true (1 m = 1 m on the ground).')}</p>
+ if(!G){h+=`<p class="small">${tx('Letak pelan di atas peta satelit sebenar. Saiz kekal tepat (1 m = 1 m di tanah).','Put the plan on the real satellite map. Sizes stay true (1 m = 1 m on the ground).')}</p>
   <div class="row2" style="grid-template-columns:1fr auto"><input id="geoQ" placeholder="${tx('Nama tempat / koordinat / pautan Google Maps','Place name / coordinates / Google Maps link')}"><button class="btn sm" data-ga="search">🔍</button></div><div id="geoRes" style="margin-top:6px"></div>
   <div class="btns"><button class="btn sm" data-ga="s360">📷 ${tx('Tapak Site360','Site360 site')}</button><button class="btn sm" data-ga="me">📍 ${tx('Lokasi saya','My location')}</button></div>`;}
  else{h+=`<label class="chk"><input type="checkbox" data-geo="on" ${G.on!==0?'checked':''}> ${tx('Tunjuk peta','Show map')}</label>
-  <div class="f"><label>${tx('Pusing padang pada peta','Turn the field on the map')}</label><div class="row2" style="grid-template-columns:1fr 74px"><input type="range" min="-180" max="180" step="0.5" data-geo="rot" value="${fm(((G.rot+180)%360+360)%360-180)}"><div class="u"><input data-geo="rotn" inputmode="decimal" value="${fm(((G.rot+180)%360+360)%360-180)}"><em>°</em></div></div></div>
+  <div class="f"><label>${tx('Pusing pelan pada peta','Turn the plan on the map')}</label><div class="row2" style="grid-template-columns:1fr 74px"><input type="range" min="-180" max="180" step="0.5" data-geo="rot" value="${fm(((G.rot+180)%360+360)%360-180)}"><div class="u"><input data-geo="rotn" inputmode="decimal" value="${fm(((G.rot+180)%360+360)%360-180)}"><em>°</em></div></div></div>
   <div class="f"><label>${t('opacity')}</label><input type="range" min="0.2" max="1" step="0.05" data-geo="op" value="${G.op??1}"></div>
-  <div class="btns"><button class="btn sm ${mapMove?'p':''}" data-ga="move">✋ ${tx('Alih peta','Move map')}</button><button class="btn sm" data-ga="field">📐 ${tx('Lukis padang ikut peta','Draw field from map')}</button></div>
-  <p class="small">${tx('"Lukis padang" = klik 3 titik pada tepi padang sebenar; saiz padang dan arah diambil terus dari peta.','"Draw field" = click 3 points on the real field edge; the size and direction come straight from the map.')}</p>
+  <div class="btns"><button class="btn sm ${mapMove?'p':''}" data-ga="move">✋ ${tx('Alih peta','Move map')}</button></div>
+  <p class="small" hidden>${tx('"Lukis padang" = klik 3 titik pada tepi padang sebenar; saiz padang dan arah diambil terus dari peta.','"Draw field" = click 3 points on the real field edge; the size and direction come straight from the map.')}</p>
   <div class="btns"><button class="btn sm" data-ga="relocate">📍 ${tx('Tukar lokasi','Change place')}</button><button class="btn sm red" data-ga="nomap">${tx('Buang peta','Remove map')}</button></div>
   <div id="geoReloc" hidden><div class="row2" style="grid-template-columns:1fr auto"><input id="geoQ" placeholder="${tx('Nama tempat / koordinat','Place name / coordinates')}"><button class="btn sm" data-ga="search">🔍</button></div><div id="geoRes" style="margin-top:6px"></div></div>`;}
  const S=st.s360;h+=`<div class="sec" style="margin-top:14px">📷 SITE360</div>`;
@@ -182,7 +182,7 @@ function pins3D(){const S=st.s360;if(!S||S.on===0||!st.geo)return[];return S.pts
 let groundKey='',groundJob=null;
 async function ground3D(vw){
  if(!mapOn()){if(groundKey){groundKey='';vw.setGround(null);}return;}
- const F=st.field,G=st.geo,m=Math.max(60,Math.max(F.w,F.d)*.6),reg={x0:-m,y0:-m,x1:F.w+m,y1:F.d+m},key=[G.lat,G.lng,G.ax,G.ay,G.rot,G.op,F.w,F.d].join('|');
+ const A=workArea(),G=st.geo,m=Math.max(60,Math.max(A.x1-A.x0,A.y1-A.y0)*.6),q=v=>Math.round(v/20)*20,reg={x0:q(A.x0-m),y0:q(A.y0-m),x1:q(A.x1+m),y1:q(A.y1+m)},key=[G.lat,G.lng,G.ax,G.ay,G.rot,G.op,reg.x0,reg.y0,reg.x1,reg.y1].join('|');
  if(key===groundKey)return;groundKey=key;
  const W=reg.x1-reg.x0,H=reg.y1-reg.y0,ppm=Math.min(3.3,4096/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*ppm);c.height=Math.round(H*ppm);
  const ctx=c.getContext('2d');ctx.fillStyle='#6f8a5a';ctx.fillRect(0,0,c.width,c.height);
