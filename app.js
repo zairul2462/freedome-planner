@@ -11,7 +11,7 @@ const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?
 /* ================= state ================= */
 let st=null,pid=null,cloud=null,stamp=null; // cloud = {id,key,role,edit,view,edit_on,view_on}
 const cam={x:60,y:40,s:8};
-let sel=new Set(),selG=null,inGroup=null;
+let sel=new Set(),selG=null,inGroup=null,multiOn=false;
 let hist=[],redoS=[];
 let dimMode=localStorage.getItem('fp_dim')||'auto';
 let snapOn=localStorage.getItem('fp_snap')!=='0';
@@ -155,6 +155,10 @@ function selSvg(px){
  for(const id of sel){const it=byId(id);if(!it)continue;const p=3*px;
   g+=`<g transform="translate(${fm(it.x)} ${fm(it.y)}) rotate(${fm(it.rot)})" pointer-events="none"><rect x="${fm(-it.w/2-p)}" y="${fm(-it.d/2-p)}" width="${fm(it.w+2*p)}" height="${fm(it.d+2*p)}" fill="none" stroke="#22d3ee" stroke-width="${fm(1.6*px)}" stroke-dasharray="${fm(5*px)} ${fm(3*px)}"/></g>`;}
  if(selG){const gr=st.groups.find(x=>x.id===selG);if(gr){const b=unionBox(gr.ids.map(byId).filter(Boolean).map(aabb)),p=7*px;g+=`<rect x="${fm(b.x0-p)}" y="${fm(b.y0-p)}" width="${fm(b.x1-b.x0+2*p)}" height="${fm(b.y1-b.y0+2*p)}" fill="none" stroke="#ff7ac8" stroke-width="${fm(1.8*px)}" stroke-dasharray="${fm(8*px)} ${fm(4*px)}" pointer-events="none"/>`;}}
+ if(!one&&sel.size>1&&!RO()&&!(drag&&drag.m==='move')){const ms=topMovers(selItems());if(ms.length){const b=drag&&drag.m==='mrot'?drag.b0:unionBox(ms.map(aabb)),cx=(b.x0+b.x1)/2,rl=30*px,hy=b.y0-8*px-rl;
+  if(!(drag&&drag.m==='mrot'))g+=`<rect x="${fm(b.x0-8*px)}" y="${fm(b.y0-8*px)}" width="${fm(b.x1-b.x0+16*px)}" height="${fm(b.y1-b.y0+16*px)}" fill="none" stroke="#22d3ee" stroke-opacity=".5" stroke-width="${fm(px)}" pointer-events="none"/>`;
+  else{const c=drag.c;g+=`<circle cx="${fm(c[0])}" cy="${fm(c[1])}" r="${fm(4*px)}" fill="#22d3ee" pointer-events="none"/><text x="${fm(c[0])}" y="${fm(c[1]-10*px)}" font-size="${fm(13*px)}" text-anchor="middle" fill="#fff" font-weight="700" pointer-events="none">${fm(drag.a)}°</text>`;}
+  if(!(drag&&drag.m==='mrot'))g+=`<path d="M${fm(cx)} ${fm(b.y0-8*px)}V${fm(hy)}" stroke="#22d3ee" stroke-width="${fm(1.4*px)}" pointer-events="none"/><circle cx="${fm(cx)}" cy="${fm(hy)}" r="${fm(9*px)}" fill="#fff" stroke="#22d3ee" stroke-width="${fm(2*px)}" data-h="mrot" style="cursor:grab"/><text x="${fm(cx)}" y="${fm(hy+4*px)}" font-size="${fm(11*px)}" text-anchor="middle" fill="#0b7285" font-weight="800" pointer-events="none">⟳</text>`;}}
  if(one&&!RO()){const hw=one.w/2,hd=one.d/2,h=10*px,rl=26*px;
   g+=`<g transform="translate(${fm(one.x)} ${fm(one.y)}) rotate(${fm(one.rot)})"><path d="M0 ${fm(-hd)}V${fm(-hd-rl)}" stroke="#22d3ee" stroke-width="${fm(1.4*px)}" pointer-events="none"/><circle cx="0" cy="${fm(-hd-rl)}" r="${fm(h*.7)}" fill="#fff" stroke="#22d3ee" stroke-width="${fm(2*px)}" data-h="rot" style="cursor:grab"/><rect x="${fm(hw-h/2)}" y="${fm(hd-h/2)}" width="${fm(h)}" height="${fm(h)}" fill="#fff" stroke="#22d3ee" stroke-width="${fm(2*px)}" data-h="size" style="cursor:nwse-resize"/></g>`;}
  return g;}
@@ -261,6 +265,12 @@ function ungroup(){if(RO()||!selG)return;push();st.groups=st.groups.filter(g=>g.
 function rotSel(a){if(RO())return;const list=topMovers(selItems());if(!list.length)return;push();
  for(const it of list){it.rot=((it.rot+a)%360+360)%360;if(isHost(it))for(const k of kids(it)){const r=a*deg,dx=k.x-it.x,dy=k.y-it.y;k.x=it.x+dx*Math.cos(r)-dy*Math.sin(r);k.y=it.y+dx*Math.sin(r)+dy*Math.cos(r);k.rot=((k.rot+a)%360+360)%360;}}
  changed();}
+function selRecs(){const movers=topMovers(selItems()),recs=[],seen=new Set();
+ for(const m of movers){if(!seen.has(m.id)){seen.add(m.id);recs.push({it:m,x:m.x,y:m.y,r:m.rot});}if(isHost(m))for(const k of kids(m))if(!seen.has(k.id)){seen.add(k.id);recs.push({it:k,x:k.x,y:k.y,r:k.rot});}}
+ return{movers,recs};}
+function applyRot(recs,c,a){const r=a*deg,co=Math.cos(r),si=Math.sin(r);for(const q of recs){const dx=q.x-c[0],dy=q.y-c[1];q.it.x=c[0]+dx*co-dy*si;q.it.y=c[1]+dx*si+dy*co;q.it.rot=((q.r+a)%360+360)%360;}}
+function selCentre(movers){const b=unionBox(movers.map(aabb));return[(b.x0+b.x1)/2,(b.y0+b.y1)/2];}
+function rotAll(a){if(RO())return;const{movers,recs}=selRecs();if(!movers.length)return;if(movers.length===1)return rotSel(a);push();applyRot(recs,selCentre(movers),a);for(const m of movers){if(isHost(m))adopt(m);else reparent(m);}changed();}
 function nudge(dx,dy){if(RO())return;const list=topMovers(selItems());if(!list.length)return;push();const mv=new Set();for(const it of list){mv.add(it);if(isHost(it))kids(it).forEach(k=>mv.add(k));}for(const it of mv){it.x+=dx;it.y+=dy;}list.forEach(reparent);changed();}
 
 /* ================= pointer: pan, zoom, select, move, resize, rotate, size lines ================= */
@@ -274,6 +284,7 @@ svg.addEventListener('pointerdown',e=>{
  if(geoDown(e,w))return;
  const hh=e.target.closest('[data-h]'),dm=e.target.closest('[data-dim]'),gi=e.target.closest('[data-id]'),un=e.target.closest('[data-under]');
  if(e.button===1){drag={m:'pan',c0:[e.clientX,e.clientY],cam0:{x:cam.x,y:cam.y}};return;}
+ if(!ro&&hh&&hh.dataset.h==='mrot'){const{movers,recs}=selRecs();if(!movers.length)return;const b0=unionBox(movers.map(aabb)),c=[(b0.x0+b0.x1)/2,(b0.y0+b0.y1)/2];drag={m:'mrot',movers,recs,b0,c,a0:Math.atan2(w[1]-c[1],w[0]-c[0])/deg,a:0,pre:snap(),changed:false};render();return;}
  if(!ro&&hh){const it=byId([...sel][0]);if(!it)return;const pre=snap();
   if(hh.dataset.h==='size')drag={m:'size',it,A:toW(it,-it.w/2,-it.d/2),pre};
   else drag={m:'rot',it,rot0:it.rot,kids:kids(it).map(k=>[k,k.x,k.y,k.rot]),pre};return;}
@@ -283,14 +294,14 @@ svg.addEventListener('pointerdown',e=>{
   if(dbl&&K(it)==='pin'&&it.url){window.open(it.url,'_blank','noopener');return;}
   const g=!it.p&&groupOf(id);
   if(dbl&&g){inGroup=g.id;sel=new Set([id]);selG=null;render();renderPanel();}
-  else if(e.shiftKey||e.ctrlKey||e.metaKey){const ids=g&&inGroup!==g.id?g.ids:[id];const has=ids.every(x=>sel.has(x));ids.forEach(x=>has?sel.delete(x):sel.add(x));selG=null;render();renderPanel();return;}
+  else if(e.shiftKey||e.ctrlKey||e.metaKey||multiOn){const ids=g&&inGroup!==g.id?g.ids:[id];const has=ids.every(x=>sel.has(x));ids.forEach(x=>has?sel.delete(x):sel.add(x));selG=null;render();renderPanel();return;}
   else if(!sel.has(id)){if(g&&inGroup!==g.id){sel=new Set(g.ids);selG=g.id;}else{sel=new Set([id]);selG=null;if(!g||inGroup!==g.id)inGroup=null;}render();renderPanel();}
   if(ro)return;
   const movers=topMovers(selItems()),recs=[];const seen=new Set();
   for(const m of movers){if(!seen.has(m.id)){seen.add(m.id);recs.push({it:m,x:m.x,y:m.y});}if(isHost(m))for(const k of kids(m))if(!seen.has(k.id)){seen.add(k.id);recs.push({it:k,x:k.x,y:k.y});}}
   drag={m:'move',w0:w,movers,recs,box0:unionBox(movers.map(aabb)),pre:snap(),changed:false};return;}
  if(!ro&&un){const U=st.under;drag={m:'under',w0:w,u0:[U.x,U.y],pre:snap()};return;}
- if(e.shiftKey&&!ro){drag={m:'box',a:w,b:w,base:new Set(sel)};return;}
+ if((e.shiftKey||multiOn)&&!ro){drag={m:'box',a:w,b:w,base:new Set(sel)};return;}
  drag={m:'pan',c0:[e.clientX,e.clientY],cam0:{x:cam.x,y:cam.y},click:true};
 });
 svg.addEventListener('pointermove',e=>{
@@ -324,6 +335,7 @@ svg.addEventListener('pointermove',e=>{
    if(drag.ot==='i'){const it=byId(drag.oid);if(!it)return;const[lx,ly]=toL(it,w[0],w[1]);it.dim=it.dim||{on:1};if(drag.which==='a')it.dim.a=-ly-it.d/2;else it.dim.b=-lx-it.w/2;}
    else{const g=st.groups.find(x=>x.id===drag.oid);if(!g)return;const b=unionBox(g.ids.map(byId).filter(Boolean).map(aabb));g.dim=g.dim||{on:1};if(drag.which==='a')g.dim.a=b.y0-w[1];else g.dim.b=b.x0-w[0];}
    render();return;}
+  case 'mrot':{mark();let a=Math.atan2(w[1]-drag.c[1],w[0]-drag.c[0])/deg-drag.a0;a=alt?Math.round(a):Math.round(a/15)*15;a=((a%360)+540)%360-180;drag.a=a;applyRot(drag.recs,drag.c,a);render();return;}
   case 'mapmove':geoMove(w);return;
   case 'under':{mark();st.under.x=drag.u0[0]+w[0]-drag.w0[0];st.under.y=drag.u0[1]+w[1]-drag.w0[1];render();return;}
  }
@@ -337,7 +349,7 @@ function endPtr(e){
  if(d.m==='dim'&&!d.changed){const ti=tapInfo,pv=ti&&ti.prev;if(pv&&pv.id===ti.id&&ti.t-pv.t<400){push();if(d.ot==='i'){const it=byId(d.oid);if(it)it.dim={...(it.dim||{}),on:0};}else{const g=st.groups.find(x=>x.id===d.oid);if(g)g.dim={...(g.dim||{}),on:0};}tapInfo=null;changed();}return;}
  if(d.m==='dim')tapInfo=null;
  if(!d.changed){render();return;}
- if(d.m==='move'){for(const m of d.movers){if(isHost(m))adopt(m);else reparent(m);}}
+ if(d.m==='move'||d.m==='mrot'){for(const m of d.movers){if(isHost(m))adopt(m);else reparent(m);}}
  if(d.m==='size'&&isHost(d.it))adopt(d.it);
  changed();}
 svg.addEventListener('pointerup',endPtr);svg.addEventListener('pointercancel',endPtr);
@@ -355,7 +367,7 @@ document.addEventListener('keydown',e=>{
  else if(mod&&k==='g'){e.preventDefault();e.shiftKey?ungroup():groupSel();}
  else if(k==='delete'||k==='backspace'){e.preventDefault();delSel();}
  else if(k==='escape'){sel.clear();selG=null;inGroup=null;cal=null;render();renderPanel();}
- else if(k==='r'&&!mod){rotSel(e.shiftKey?-90:90);}
+ else if(k==='r'&&!mod){rotAll(e.shiftKey?-90:90);}
  else if(k.startsWith('arrow')&&sel.size){e.preventDefault();const s=e.shiftKey?snapStep()*2:.1;nudge(k==='arrowleft'?-s:k==='arrowright'?s:0,k==='arrowup'?-s:k==='arrowdown'?s:0);}
 });
 
@@ -407,6 +419,7 @@ function renderPanel(){
  if(grp){h+=`<div class="sec">${t('groupOf')}</div><div class="f"><label>${t('name')}</label><input data-g="n" value="${esc(grp.n)}" ${dis} placeholder="${t('groupOf')}"></div>`;
   const b=unionBox(items.map(aabb));h+=`<div class="cnt"><span>${items.length} ${t('members')}</span><b>${fmtWD(b.x1-b.x0,b.y1-b.y0)}</b></div>`;
   h+=`<label class="chk"><input type="checkbox" data-g="dim" ${grp.dim?.on===0?'':'checked'} ${dis}> ${t('showDims')}</label>`;
+  if(!ro)h+=`<div class="lbl">${t('rotAll')}</div><div class="btns"><button class="btn sm" data-a="rotA-90">⟲ 90°</button><button class="btn sm" data-a="rotA90">⟳ 90°</button><button class="btn sm" data-a="rotA180">180°</button></div><div class="row2"><div class="f"><label>${t('rotBy')}</label><div class="u"><input id="rotN" inputmode="numeric" value="45"><em>°</em></div></div><div class="f"><label>&nbsp;</label><button class="btn sm w" data-a="rotAN">${t('rotAll')}</button></div></div><div class="btns"><button class="btn sm" data-a="rotE90">⟳ ${t('rotEach')} 90°</button></div>`;
   if(!ro)h+=`<div class="btns"><button class="btn sm" data-a="resetdim">${t('resetDims')}</button></div><div class="btns"><button class="btn" data-a="ungroup">${t('ungroup')}</button><button class="btn" data-a="dup">⧉ ${t('dup')}</button><button class="btn red" data-a="del">🗑 ${t('del')}</button></div>`;
   h+=`<p class="small">${LANG==='en'?'Double-click one box to change only that box.':'Klik dua kali satu kotak untuk ubah kotak itu sahaja.'}</p>`;}
  else if(items.length===1){const it=items[0],d=D(it),k=K(it);
@@ -423,6 +436,7 @@ function renderPanel(){
    h+=`<div class="btns"><button class="btn" data-a="dup">⧉ ${t('dup')}</button><button class="btn red" data-a="del">🗑 ${t('del')}</button></div>`;
    h+=`<div class="lbl">${t('array')}</div><div class="row3"><div class="f"><label>${t('across')}</label><input id="arX" inputmode="numeric" value="4"></div><div class="f"><label>${t('rows')}</label><input id="arY" inputmode="numeric" value="1"></div><div class="f"><label>${t('gap')} (${uName()})</label><input id="arG" inputmode="decimal" value="0"></div></div><button class="btn sm w" data-a="array">${t('make')}</button>`;}}
  else if(items.length>1){h+=`<div class="sec">${t('secSel')}</div><div class="cnt"><span>${items.length} ${t('nSel')}</span><b>${(()=>{const b=unionBox(items.map(aabb));return fmtWD(b.x1-b.x0,b.y1-b.y0);})()}</b></div>`;
+  if(!ro)h+=`<div class="lbl">${t('rotAll')}</div><div class="btns"><button class="btn sm" data-a="rotA-90">⟲ 90°</button><button class="btn sm" data-a="rotA90">⟳ 90°</button><button class="btn sm" data-a="rotA180">180°</button></div><div class="row2"><div class="f"><label>${t('rotBy')}</label><div class="u"><input id="rotN" inputmode="numeric" value="45"><em>°</em></div></div><div class="f"><label>&nbsp;</label><button class="btn sm w" data-a="rotAN">${t('rotAll')}</button></div></div><div class="btns"><button class="btn sm" data-a="rotE90">⟳ ${t('rotEach')} 90°</button></div>`;
   if(!ro)h+=`<div class="btns"><button class="btn p" data-a="group">⛓ ${t('group')}</button></div><div class="btns"><button class="btn" data-a="dup">⧉ ${t('dup')}</button><button class="btn red" data-a="del">🗑 ${t('del')}</button></div><p class="small">${LANG==='en'?'Combine shows one size line for each box plus one for the whole group.':'Gabung tunjuk garis ukuran setiap kotak dan satu lagi untuk seluruh gabungan.'}</p>`;}
  else{const F=st.field,U=st.under;
   h+=`<div class="sec">${t('secPlan')}</div><div class="f"><label>${t('planName')}</label><input data-p="name" value="${esc(st.name)}" ${dis} maxlength="80"></div>`;
@@ -439,6 +453,7 @@ $('panel').addEventListener('click',e=>{
  if(b.dataset.col){const items=selItems();if(!items.length)return;push();items.forEach(i=>i.col=b.dataset.col);changed();return;}
  const a=b.dataset.a,it=selItems()[0];
  if(a==='del')delSel();else if(a==='dup')dupSel();else if(a==='group')groupSel();else if(a==='ungroup')ungroup();else if(a==='rot90')rotSel(90);
+ else if(a.startsWith('rotA')&&a!=='rotAN')rotAll(+a.slice(4));else if(a==='rotAN')rotAll(num($('rotN').value)||0);else if(a==='rotE90')rotSel(90);
  else if(a==='array')arrayCopy(num($('arX').value),num($('arY').value),fromU(num($('arG').value)||0));
  else if(a==='openurl'&&it&&it.url)window.open(it.url,'_blank','noopener');
  else if(a==='resetdim'){push();if(selG){const g=st.groups.find(x=>x.id===selG);if(g)g.dim={on:1};}else if(it)it.dim={on:1};changed();}
@@ -517,6 +532,7 @@ function syncTools(){$('snapBtn').classList.toggle('on',snapOn);$('dimMode').tex
  document.querySelectorAll('#segLang button').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));
  document.querySelectorAll('#segView button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
  $('undoBtn').disabled=!hist.length;$('redoBtn').disabled=!redoS.length;}
+$('multiBtn').onclick=()=>{multiOn=!multiOn;$('multiBtn').classList.toggle('on',multiOn);if(multiOn)toast(t('multiOn'));};
 $('snapBtn').onclick=()=>{snapOn=!snapOn;localStorage.setItem('fp_snap',snapOn?'1':'0');syncTools();};
 $('dimBtn').onclick=()=>{dimMode={auto:'all',all:'none',none:'auto'}[dimMode];localStorage.setItem('fp_dim',dimMode);syncTools();render();};
 $('segUnit').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;UNIT=b.dataset.u;localStorage.setItem('fp_unit',UNIT);refreshAll();});
