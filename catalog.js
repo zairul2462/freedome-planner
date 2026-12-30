@@ -34,6 +34,7 @@ const CATALOG={
  genset:{cat:'misc',kind:'box',n:{bm:'Genset',en:'Generator'},w:3,d:1.5,col:'#ffd166',h:1.8,grp:'serv'},
  bin:{cat:'misc',kind:'box',n:{bm:'Tong sampah',en:'Bin'},w:.6,d:.6,col:'#3fae6a',h:1,grp:'serv'},
  lamp:{cat:'misc',kind:'pole',n:{bm:'Tiang lampu',en:'Light pole'},w:.5,d:.5,col:'#ffd166',h:6,grp:'serv'},
+ walk:{cat:'misc',kind:'walk',n:{bm:'Platform laluan',en:'Walkway platform'},w:1.2,d:6,col:'#c8a97e',h:.3,grp:'way'},
  gate:{cat:'misc',kind:'gate',n:{bm:'Pintu masuk',en:'Entrance'},w:5,d:1,col:'#5ef0a0',h:3.5,grp:'way'},
  fence:{cat:'misc',kind:'fence',n:{bm:'Pagar',en:'Fence'},w:10,d:.15,col:'#c9c3dd',h:1.2,grp:'way'},
  label:{cat:'misc',kind:'label',n:{bm:'Label teks',en:'Text label'},w:8,d:2,col:'#ffffff',h:0,grp:'way'},
@@ -50,5 +51,5 @@ const KIND_LABEL={box:{bm:'Kotak (pepejal)',en:'Box (solid)'},mark:{bm:'Tanda la
 const OWN_TYPE={box:'cbox',mark:'cmark',marquee:'ctent'};
 const SWATCH=['#f2edff','#ffd6ec','#ffe7b0','#22d3ee','#7df3ff','#a855f7','#c026d3','#ff3da5','#5ef0a0','#3fae6a','#ffd166','#ff9a3d','#4f7cff','#8a8fa3','#e3d3c2','#ffffff'];
 /* solid things are checked for overlaps; flat marks are not */
-function isSolid(d){return !['mark','path','park','label','pin'].includes(d.kind);}
+function isSolid(d){return !['mark','path','park','label','pin','walk'].includes(d.kind);}
 window.CATALOG=CATALOG;
