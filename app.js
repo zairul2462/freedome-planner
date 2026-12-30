@@ -10,7 +10,8 @@ const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?
 
 /* ================= state ================= */
 let st=null,pid=null,cloud=null,stamp=null; // cloud = {id,key,role,edit,view,edit_on,view_on}
-const cam={x:60,y:40,s:8};
+const cam={x:60,y:40,s:8,r:0}; // r = how far the VIEW is turned (degrees); the plan itself never changes
+const unrot=(sx,sy)=>{const a=cam.r*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return[sx*c+sy*s,-sx*s+sy*c];};
 let sel=new Set(),selG=null,inGroup=null,multiOn=false;
 let hist=[],redoS=[];
 let dimMode=localStorage.getItem('fp_dim')||'auto';
@@ -76,7 +77,7 @@ const lum=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return 1;const n=pa
 
 /* ================= 2D drawing ================= */
 function layer(it){const k=K(it);if(k==='label'||k==='pin')return 4;if(it.p)return 2;if(['mark','park','path'].includes(k))return 0;if(isHost(it))return 1;return 3;}
-function flipOf(rot){const a=((rot%360)+360)%360;return a>90&&a<=270?180:0;}
+function flipOf(rot){const a=(((rot+cam.r)%360)+360)%360;return a>90&&a<=270?180:0;}
 function drawItem(it,px,bad){
  const d=D(it),k=K(it),hw=it.w/2,hd=it.d/2,c=it.col||d.col,sw=fm(px*1.5),ro=RO();
  let s=`<g data-id="${it.id}" transform="translate(${fm(it.x)} ${fm(it.y)}) rotate(${fm(it.rot)})" style="cursor:${ro?'pointer':'move'}">`;
@@ -100,7 +101,7 @@ function drawItem(it,px,bad){
    s+=`<path d="${dd}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="${fm(Math.max(ww,14*px))}" stroke-linejoin="miter" stroke-linecap="square"/><path d="${dd}" fill="none" stroke="${bad?'#ff4d6d':'#5a4630'}" stroke-width="${fm(ww)}" stroke-linejoin="miter" stroke-linecap="square"/><path d="${dd}" fill="none" stroke="${c}" stroke-width="${fm(Math.max(ww-3*px,ww*.82))}" stroke-linejoin="miter" stroke-linecap="square"/><path d="${dd}" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="${fm(ww*.8)}" stroke-dasharray="${fm(.06)} ${fm(.54)}" stroke-linejoin="miter"/>`;
    const show=dimMode!=='none'&&!(it.dim&&it.dim.on===0),fl=flipOf(it.rot);
    if(show)for(let i=0;i<P.length-1;i++){const p=P[i],q=P[i+1],L=Math.hypot(q[0]-p[0],q[1]-p[1]);if(L/px<48&&dimMode!=='all')continue;
-    let a=Math.atan2(q[1]-p[1],q[0]-p[0])/deg;const wa=((a+it.rot)%360+360)%360;const fl=wa>90&&wa<=270;if(fl)a+=180;const f=11*px,ux=(q[0]-p[0])/L,uy=(q[1]-p[1])/L,o=ww/2+f*.9;
+    let a=Math.atan2(q[1]-p[1],q[0]-p[0])/deg;const wa=((a+it.rot+cam.r)%360+360)%360;const fl=wa>90&&wa<=270;if(fl)a+=180;const f=11*px,ux=(q[0]-p[0])/L,uy=(q[1]-p[1])/L,o=ww/2+f*.9;
     s+=`<text transform="translate(${fm((p[0]+q[0])/2-uy*o*(fl?-1:1))} ${fm((p[1]+q[1])/2+ux*o*(fl?-1:1))}) rotate(${fm(a)})" y="${fm(f*.36)}" font-size="${fm(f)}" text-anchor="middle" fill="#ffd9a0" stroke="#0d0820" stroke-width="${fm(3*px)}" paint-order="stroke" font-weight="800" pointer-events="none">${fmtL(L)}</text>`;}
    break;}
   case 'pole':s+=R('#000',0,'none',0)+`<circle r="${fm(Math.max(hw,3*px))}" fill="${c}" stroke="#fff" stroke-width="${sw}"/>`;break;
@@ -117,7 +118,7 @@ function drawItem(it,px,bad){
 function itemText(it,px,k,c){
  const name=nameOf(it);
  if(k==='label'){const f=it.d*.62,fl=flipOf(it.rot);return`<text transform="rotate(${fl})" font-size="${fm(f)}" text-anchor="middle" dominant-baseline="central" fill="${c}" font-weight="800" pointer-events="none">${esc(name)}</text>`;}
- if(k==='pin'){const f=11*px,r=Math.min(it.w,it.d)/2;return`<text transform="rotate(${-it.rot})" y="${fm(r+f*1.25)}" font-size="${fm(f)}" text-anchor="middle" fill="#fff" font-weight="700" pointer-events="none" paint-order="stroke" stroke="#07040f" stroke-width="${fm(3*px)}">${esc(name)}</text>`;}
+ if(k==='pin'){const f=11*px,r=Math.min(it.w,it.d)/2;return`<text transform="rotate(${-it.rot-cam.r})" y="${fm(r+f*1.25)}" font-size="${fm(f)}" text-anchor="middle" fill="#fff" font-weight="700" pointer-events="none" paint-order="stroke" stroke="#07040f" stroke-width="${fm(3*px)}">${esc(name)}</text>`;}
  if(k==='pole'||k==='fence')return'';
  const size=fmtWD(it.w,it.d),opaque=['arabian','pagoda','canopy','table','round','counter','box','truck','stage'].includes(k);
  const tc=opaque&&lum(c)>.62?'#1a1030':'#fff';
@@ -201,7 +202,7 @@ function selSvg(px){
  else if(one&&!RO()){const hw=one.w/2,hd=one.d/2,h=10*px,rl=26*px;
   g+=`<g transform="translate(${fm(one.x)} ${fm(one.y)}) rotate(${fm(one.rot)})"><path d="M0 ${fm(-hd)}V${fm(-hd-rl)}" stroke="#22d3ee" stroke-width="${fm(1.4*px)}" pointer-events="none"/><circle cx="0" cy="${fm(-hd-rl)}" r="${fm(h*.7)}" fill="#fff" stroke="#22d3ee" stroke-width="${fm(2*px)}" data-h="rot" style="cursor:grab"/><rect x="${fm(hw-h/2)}" y="${fm(hd-h/2)}" width="${fm(h)}" height="${fm(h)}" fill="#fff" stroke="#22d3ee" stroke-width="${fm(2*px)}" data-h="size" style="cursor:nwse-resize"/></g>`;}
  return g;}
-function viewRect(){const{W,H}=stageSize();return{x0:cam.x-W/2/cam.s,y0:cam.y-H/2/cam.s,x1:cam.x+W/2/cam.s,y1:cam.y+H/2/cam.s};}
+function viewRect(){const{W,H}=stageSize(),b={x0:1e9,y0:1e9,x1:-1e9,y1:-1e9};for(const[sx,sy]of[[-W/2,-H/2],[W/2,-H/2],[W/2,H/2],[-W/2,H/2]]){const[u,v]=unrot(sx,sy);const x=cam.x+u/cam.s,y=cam.y+v/cam.s;b.x0=Math.min(b.x0,x);b.y0=Math.min(b.y0,y);b.x1=Math.max(b.x1,x);b.y1=Math.max(b.y1,y);}return b;}
 function workArea(pad){const its=st.items;let b;if(its.length)b=unionBox(its.map(aabb));else{const F=st.field;b={x0:0,y0:0,x1:F.w,y1:F.d};}const p=pad??0;return{x0:b.x0-p,y0:b.y0-p,x1:b.x1+p,y1:b.y1+p};}
 function scene(sc,live,vb){
  const px=1/sc,F=st.field,base=UNIT==='ft'?1/FT:1,U=st.under;let g='';
@@ -220,13 +221,15 @@ function scene(sc,live,vb){
   if(cal)for(const p of cal.pts)g+=`<circle cx="${fm(p[0])}" cy="${fm(p[1])}" r="${fm(6*px)}" fill="#ffd166" stroke="#000" stroke-width="${fm(px)}" pointer-events="none"/>`;}
  return g;}
 function stageSize(){const r=svg.getBoundingClientRect();return{W:r.width||800,H:r.height||600,L:r.left,T:r.top};}
-function render(){const{W,H}=stageSize();svg.setAttribute('viewBox',`${fm(cam.x-W/2/cam.s)} ${fm(cam.y-H/2/cam.s)} ${fm(W/cam.s)} ${fm(H/cam.s)}`);$('mainG').innerHTML=scene(cam.s,true);drawMap();
+function render(){const{W,H}=stageSize();svg.setAttribute('viewBox',`${fm(cam.x-W/2/cam.s)} ${fm(cam.y-H/2/cam.s)} ${fm(W/cam.s)} ${fm(H/cam.s)}`);$('viewG').setAttribute('transform',cam.r?`rotate(${fm(cam.r)} ${fm(cam.x)} ${fm(cam.y)})`:'');$('mainG').innerHTML=scene(cam.s,true);drawMap();
+ $('needle').style.transform=`rotate(${-cam.r}deg)`;$('vrDeg').textContent=Math.round(((cam.r%360)+360)%360)+'°';$('compass').classList.toggle('on',!!cam.r);
  $('zPct').textContent=Math.round(cam.s/8*100)+'%';
  const target=110/cam.s,unitM=UNIT==='ft'?1/FT:1;let v=1;for(const n of[1,2,5,10,20,50,100,200,500,1000]){if(n*unitM<=target)v=n;}
  $('scale').querySelector('i').style.width=fm(v*unitM*cam.s)+'px';$('scale').querySelector('span').textContent=v+' '+uName();}
 function fitField(){const{W,H}=stageSize(),b=workArea(),w=Math.max(b.x1-b.x0,8),d=Math.max(b.y1-b.y0,6);cam.s=clamp(Math.min(W/(w*1.15+8),H/(d*1.15+10)),.3,400);cam.x=(b.x0+b.x1)/2;cam.y=(b.y0+b.y1)/2;render();}
-function worldOf(e){const{W,H,L,T}=stageSize();return[cam.x+(e.clientX-L-W/2)/cam.s,cam.y+(e.clientY-T-H/2)/cam.s];}
-function zoomAt(f,cx,cy){const{W,H,L,T}=stageSize(),sx=cx-L-W/2,sy=cy-T-H/2,wx=cam.x+sx/cam.s,wy=cam.y+sy/cam.s;cam.s=clamp(cam.s*f,.3,400);cam.x=wx-sx/cam.s;cam.y=wy-sy/cam.s;render();}
+function worldOf(e){const{W,H,L,T}=stageSize(),[u,v]=unrot(e.clientX-L-W/2,e.clientY-T-H/2);return[cam.x+u/cam.s,cam.y+v/cam.s];}
+function zoomAt(f,cx,cy){const{W,H,L,T}=stageSize(),[u,v]=unrot(cx-L-W/2,cy-T-H/2),wx=cam.x+u/cam.s,wy=cam.y+v/cam.s;cam.s=clamp(cam.s*f,.3,400);cam.x=wx-u/cam.s;cam.y=wy-v/cam.s;render();}
+function turnView(a,abs){cam.r=abs?a:cam.r+a;cam.r=((cam.r%360)+540)%360-180;render();}
 
 /* ================= history + saving ================= */
 const snap=()=>JSON.stringify({name:st.name,field:st.field,items:st.items,groups:st.groups,lib:st.lib,geo:st.geo||null,s360:st.s360||null});
@@ -317,14 +320,15 @@ function nudge(dx,dy){if(RO())return;const list=topMovers(selItems());if(!list.l
 /* ================= pointer: pan, zoom, select, move, resize, rotate, size lines ================= */
 const ptrs=new Map();let drag=null,pinch=null,tapInfo=null;
 svg.addEventListener('pointerdown',e=>{
- if(e.button===2)return;try{svg.setPointerCapture(e.pointerId);}catch(er){}ptrs.set(e.pointerId,[e.clientX,e.clientY]);
- if(ptrs.size===2){if(drag&&drag.pre&&drag.changed){/* keep what was done */}drag=null;const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s:cam.s,m:[(a[0]+b[0])/2,(a[1]+b[1])/2],c:{x:cam.x,y:cam.y}};render();return;}
+ try{svg.setPointerCapture(e.pointerId);}catch(er){}ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptrs.size===2){if(drag&&drag.pre&&drag.changed){/* keep what was done */}drag=null;const[a,b]=[...ptrs.values()];pinch={ang:Math.atan2(b[1]-a[1],b[0]-a[0])/deg,r:cam.r,tw:false,d:Math.hypot(a[0]-b[0],a[1]-b[1]),s:cam.s,m:[(a[0]+b[0])/2,(a[1]+b[1])/2],c:{x:cam.x,y:cam.y}};render();return;}
  if(ptrs.size>2)return;
  const w=worldOf(e),ro=RO();
  if(cal){cal.pts.push(w);if(cal.pts.length===1){toast(t('calP2'));render();return;}finishCal();return;}
  if(geoDown(e,w))return;
  const hh=e.target.closest('[data-h]'),dm=e.target.closest('[data-dim]'),gi=e.target.closest('[data-id]'),un=e.target.closest('[data-under]');
- if(e.button===1){drag={m:'pan',c0:[e.clientX,e.clientY],cam0:{x:cam.x,y:cam.y}};return;}
+ if(e.button===1){drag={m:'vrot',x0:e.clientX,r0:cam.r};e.preventDefault();return;}
+ if(e.button===2){drag={m:'pan',c0:[e.clientX,e.clientY],cam0:{x:cam.x,y:cam.y}};return;}
  if(!ro&&hh&&/^w(pt|ext|seg)$/.test(hh.dataset.h)){const it=byId([...sel][0]);if(!it)return;const i=+hh.dataset.i,m=hh.dataset.h.slice(1);
   if(m==='pt'){const now=Date.now(),id='w'+it.id+':'+i;if(tapInfo&&tapInfo.id===id&&now-tapInfo.t<350&&it.pts.length>2){push();it.pts.splice(i,1);fixWalk(it);tapInfo=null;changed();return;}tapInfo={id,t:now};}
   drag={m:'walk',b:wStart(it,m,i),w0:w};render();return;}
@@ -352,12 +356,14 @@ svg.addEventListener('pointermove',e=>{
  if(tool&&!ptrs.size){geoHover(worldOf(e));return;}
  if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
  if(pinch&&ptrs.size>=2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
-  const{W,H,L,T}=stageSize(),s0=pinch.s,sx0=pinch.m[0]-L-W/2,sy0=pinch.m[1]-T-H/2,wx=pinch.c.x+sx0/s0,wy=pinch.c.y+sy0/s0;
-  cam.s=clamp(s0*d/pinch.d,.3,400);const sx=m[0]-L-W/2,sy=m[1]-T-H/2;cam.x=wx-sx/cam.s;cam.y=wy-sy/cam.s;render();return;}
+  const{W,H,L,T}=stageSize(),s0=pinch.s,r1=cam.r;cam.r=pinch.r;const[u0,v0]=unrot(pinch.m[0]-L-W/2,pinch.m[1]-T-H/2),wx=pinch.c.x+u0/s0,wy=pinch.c.y+v0/s0;cam.r=r1;
+  let da=Math.atan2(b[1]-a[1],b[0]-a[0])/deg-pinch.ang;da=((da%360)+540)%360-180;if(!pinch.tw&&Math.abs(da)>12){pinch.tw=true;pinch.ang+=da;da=0;}if(pinch.tw)cam.r=pinch.r+da;
+  cam.s=clamp(s0*d/pinch.d,.3,400);const[u,v]=unrot(m[0]-L-W/2,m[1]-T-H/2);cam.x=wx-u/cam.s;cam.y=wy-v/cam.s;render();return;}
  if(!drag)return;const w=worldOf(e),alt=e.altKey;
  const mark=()=>{if(!drag.changed){drag.changed=true;push(drag.pre);}};
  switch(drag.m){
-  case 'pan':{const dx=e.clientX-drag.c0[0],dy=e.clientY-drag.c0[1];if(Math.abs(dx)+Math.abs(dy)>3)drag.click=false;cam.x=drag.cam0.x-dx/cam.s;cam.y=drag.cam0.y-dy/cam.s;render();return;}
+  case 'pan':{const dx=e.clientX-drag.c0[0],dy=e.clientY-drag.c0[1];if(Math.abs(dx)+Math.abs(dy)>3)drag.click=false;const[u,v]=unrot(dx,dy);cam.x=drag.cam0.x-u/cam.s;cam.y=drag.cam0.y-v/cam.s;render();return;}
+  case 'vrot':{let a=drag.r0+(e.clientX-drag.x0)*.4;if(e.shiftKey)a=Math.round(a/15)*15;turnView(a,true);return;}
   case 'box':drag.b=w;render();return;
   case 'move':{let dx=w[0]-drag.w0[0],dy=w[1]-drag.w0[1];if(!drag.changed&&Math.hypot(dx,dy)*cam.s<3)return;mark();
    const b0=drag.box0;
@@ -400,7 +406,7 @@ function endPtr(e){
  changed();}
 svg.addEventListener('pointerup',endPtr);svg.addEventListener('pointercancel',endPtr);
 svg.addEventListener('wheel',e=>{e.preventDefault();const f=Math.exp(-e.deltaY*(e.deltaMode===1?.05:.0015));zoomAt(f,e.clientX,e.clientY);},{passive:false});
-svg.addEventListener('contextmenu',e=>e.preventDefault());
+svg.addEventListener('contextmenu',e=>e.preventDefault());svg.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();});svg.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();});
 window.addEventListener('resize',()=>{render();});
 document.addEventListener('keydown',e=>{
  const tg=e.target;if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'||tg.tagName==='SELECT'))return;
@@ -593,7 +599,7 @@ $('lblBtn').onclick=()=>{if(!V)return;const on=V.toggleLabels();$('lblBtn').clas
 /* ================= toolbar / header ================= */
 $('zIn').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(1.25,r.left+r.width/2,r.top+r.height/2);};
 $('zOut').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(.8,r.left+r.width/2,r.top+r.height/2);};
-$('zPct').onclick=fitField;$('fitBtn').onclick=fitField;
+$('zPct').onclick=fitField;$('compass').onclick=()=>turnView(0,true);$('vrL').onclick=()=>turnView(-15);$('vrR').onclick=()=>turnView(15);$('fitBtn').onclick=fitField;
 function syncTools(){$('snapBtn').classList.toggle('on',snapOn);$('dimMode').textContent=t({auto:'dimAuto',all:'dimAll',none:'dimNone'}[dimMode]);
  document.querySelectorAll('#segUnit button').forEach(b=>b.classList.toggle('on',b.dataset.u===UNIT));
  document.querySelectorAll('#segLang button').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));
@@ -661,7 +667,7 @@ $('shareBtn').onclick=showShare;
 $('pngBtn').onclick=async()=>{
  if(view==='3d'&&V){const url=V.shot();dl(url,'png');return;}
  const B=workArea(),F={w:Math.max(B.x1-B.x0,8),d:Math.max(B.y1-B.y0,6)},m=Math.max(F.w,F.d)*.06+4,ox=B.x0-m,oy=B.y0-m,W=2400,sc=W/(F.w+2*m),Hh2=Math.round((F.d+2*m)*sc),head=120;
- const inner=scene(sc,false,{x0:ox,y0:oy,x1:ox+F.w+2*m,y1:oy+F.d+2*m}),title=esc(st.name),sub=esc((LANG==='en'?'Top view':'Pandangan atas')+' · '+fmtWD(F.w,F.d)+' · '+new Date().toLocaleDateString(LANG==='en'?'en-GB':'ms-MY'));
+ const r0=cam.r;cam.r=0;const inner=scene(sc,false,{x0:ox,y0:oy,x1:ox+F.w+2*m,y1:oy+F.d+2*m}),title=(cam.r=r0,esc(st.name)),sub=esc((LANG==='en'?'Top view':'Pandangan atas')+' · '+fmtWD(F.w,F.d)+' · '+new Date().toLocaleDateString(LANG==='en'?'en-GB':'ms-MY'));
  const doc=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${Hh2+head}" viewBox="0 0 ${W} ${Hh2+head}" font-family="Inter,Segoe UI,Arial,sans-serif"><rect width="100%" height="${head}" fill="#0d0820"/><text x="48" y="62" font-size="42" font-weight="800" fill="#ffffff">${title}</text><text x="48" y="100" font-size="24" fill="#b9addb">${sub}</text><text x="${W-48}" y="70" font-size="30" font-weight="900" fill="#7df3ff" text-anchor="end" letter-spacing="4">FREEDOME PLANNER</text><svg x="0" y="${head}" width="${W}" height="${Hh2}" viewBox="${fm(ox)} ${fm(oy)} ${fm(F.w+2*m)} ${fm(F.d+2*m)}">${inner}</svg></svg>`;
  const img=new Image();img.onload=async()=>{const c=document.createElement('canvas');c.width=W;c.height=Hh2+head;const x=c.getContext('2d');x.fillStyle='#0d0820';x.fillRect(0,0,W,Hh2+head);if(mapOn()){toast(t('saving'));await mapToCanvas(x,{x0:ox,y0:oy,x1:ox+F.w+2*m,y1:oy+F.d+2*m},sc,0,head);}x.drawImage(img,0,0);try{dl(c.toDataURL('image/png'),'png');}catch(e){toast('⚠ PNG');}};
  img.onerror=()=>toast('⚠ PNG');img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(doc);};

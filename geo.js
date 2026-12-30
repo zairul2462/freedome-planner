@@ -26,7 +26,7 @@ function tileRange(z,x0,y0,x1,y1){const P=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(
 let mapKey='';
 function drawMap(){
  const g=$('mapG');if(!mapOn()){if(mapKey){g.innerHTML='';mapKey='';}return;}
- const{W,H}=stageSize(),x0=cam.x-W/2/cam.s,y0=cam.y-H/2/cam.s,x1=cam.x+W/2/cam.s,y1=cam.y+H/2/cam.s;
+ const{x0,y0,x1,y1}=viewRect();
  let z=zoomFor(1/cam.s),R=tileRange(z,x0,y0,x1,y1);
  while((R.tx1-R.tx0+1)*(R.ty1-R.ty0+1)>120&&z>3){z--;R=tileRange(z,x0,y0,x1,y1);}
  const G=st.geo,key=[z,R.tx0,R.tx1,R.ty0,R.ty1,G.lat,G.lng,G.ax,G.ay,G.rot,G.op].join('|');if(key===mapKey)return;mapKey=key;
