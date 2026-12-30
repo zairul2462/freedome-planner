@@ -185,7 +185,7 @@ export function createViewer(){
   const w=ground(e);if(!w)return;
   if(drag.m==='move'){let dx=w[0]-drag.w0[0],dz=w[1]-drag.w0[1];if(!drag.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<4)return;drag.moved=true;[dx,dz]=api.snapD(dx,dz,e.altKey);drag.d=[dx,dz];
    for(const[id,b]of drag.base){const g=groups.get(id);if(g&&b)g.position.set(b[0]+dx,0,b[1]+dz);}selG.position.set(dx,0,dz);}
-  else if(drag.m==='ring'){let a=(Math.atan2(w[1]-drag.c[1],w[0]-drag.c[0])-drag.a0)/DEG;a=e.altKey?Math.round(a):Math.round(a/15)*15;drag.a=a;const r=a*DEG,co=Math.cos(r),si=Math.sin(r),c=drag.c;
+  else if(drag.m==='ring'){let a=(Math.atan2(w[1]-drag.c[1],w[0]-drag.c[0])-drag.a0)/DEG;a=e.shiftKey?Math.round(a/15)*15:Math.round(a);drag.a=a;const r=a*DEG,co=Math.cos(r),si=Math.sin(r),c=drag.c;
    for(const[id,b]of drag.base){const g=groups.get(id);if(!g||!b)continue;const dx=b[0]-c[0],dz=b[1]-c[1];g.position.set(c[0]+dx*co-dz*si,0,c[1]+dx*si+dz*co);g.rotation.y=b[2]-r;}}
   else if(drag.m==='walk'){const P=api.walkMove(drag.b,w,e.altKey);const g=groups.get(drag.id);if(g)g.visible=false;
    if(drag.tmp){disposeG(drag.tmp);scene.remove(drag.tmp);}const W=api.walk(drag.id);drag.tmp=new THREE.Group();walkInto(drag.tmp,P,W.ww||1.2,W.h||.3,W.col||'#c8a97e');scene.add(drag.tmp);

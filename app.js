@@ -190,6 +190,7 @@ function selSvg(px){
   if(!(drag&&drag.m==='mrot'))g+=`<rect x="${fm(b.x0-8*px)}" y="${fm(b.y0-8*px)}" width="${fm(b.x1-b.x0+16*px)}" height="${fm(b.y1-b.y0+16*px)}" fill="none" stroke="#22d3ee" stroke-opacity=".5" stroke-width="${fm(px)}" pointer-events="none"/>`;
   else{const c=drag.c;g+=`<circle cx="${fm(c[0])}" cy="${fm(c[1])}" r="${fm(4*px)}" fill="#22d3ee" pointer-events="none"/><text x="${fm(c[0])}" y="${fm(c[1]-10*px)}" font-size="${fm(13*px)}" text-anchor="middle" fill="#fff" font-weight="700" pointer-events="none">${fm(drag.a)}°</text>`;}
   if(!(drag&&drag.m==='mrot'))g+=`<path d="M${fm(cx)} ${fm(b.y0-8*px)}V${fm(hy)}" stroke="#22d3ee" stroke-width="${fm(1.4*px)}" pointer-events="none"/><circle cx="${fm(cx)}" cy="${fm(hy)}" r="${fm(9*px)}" fill="#fff" stroke="#22d3ee" stroke-width="${fm(2*px)}" data-h="mrot" style="cursor:grab"/><text x="${fm(cx)}" y="${fm(hy+4*px)}" font-size="${fm(11*px)}" text-anchor="middle" fill="#0b7285" font-weight="800" pointer-events="none">⟳</text>`;}}
+ if(one&&drag&&drag.m==='rot'){const f=14*px;g+=`<text x="${fm(one.x)}" y="${fm(one.y+f*.35)}" font-size="${fm(f)}" text-anchor="middle" fill="#fff" stroke="#0d0820" stroke-width="${fm(3*px)}" paint-order="stroke" font-weight="800" pointer-events="none">${fm(one.rot)}°</text>`;}
  if(one&&!RO()&&isWalk(one)){const P=walkWorld(one),r=7*px,ww=one.ww||1.2;
   for(let i=0;i<P.length-1;i++){const p=P[i],q=P[i+1],L=Math.hypot(q[0]-p[0],q[1]-p[1]);if(L/px<40)continue;g+=`<rect x="${fm((p[0]+q[0])/2-r*.8)}" y="${fm((p[1]+q[1])/2-r*.8)}" width="${fm(r*1.6)}" height="${fm(r*1.6)}" rx="${fm(r*.3)}" fill="#ff9a3d" stroke="#fff" stroke-width="${fm(1.5*px)}" data-h="wseg" data-i="${i}" style="cursor:move"/>`;}
   P.forEach((p,i)=>{g+=`<circle cx="${fm(p[0])}" cy="${fm(p[1])}" r="${fm(r)}" fill="#fff" stroke="#ff9a3d" stroke-width="${fm(2.2*px)}" data-h="wpt" data-i="${i}" style="cursor:grab"/>`;});
@@ -372,14 +373,14 @@ svg.addEventListener('pointermove',e=>{
   case 'size':{mark();const it=drag.it,r=it.rot*deg,vx=w[0]-drag.A[0],vy=w[1]-drag.A[1];let lx=vx*Math.cos(r)+vy*Math.sin(r),ly=-vx*Math.sin(r)+vy*Math.cos(r);
    const g=alt||!snapOn?.01:snapStep();it.w=Math.max(.2,Math.round(lx/g)*g);it.d=Math.max(.1,Math.round(ly/g)*g);if(K(it)==='round')it.d=it.w;
    const c=toW({x:drag.A[0],y:drag.A[1],rot:it.rot},it.w/2,it.d/2);it.x=c[0];it.y=c[1];render();return;}
-  case 'rot':{mark();const it=drag.it;let a=Math.atan2(w[1]-it.y,w[0]-it.x)/deg+90;a=alt?Math.round(a):Math.round(a/15)*15;a=((a%360)+360)%360;it.rot=a;
+  case 'rot':{mark();const it=drag.it;let a=Math.atan2(w[1]-it.y,w[0]-it.x)/deg+90;a=e.shiftKey?Math.round(a/15)*15:Math.round(a);a=((a%360)+360)%360;it.rot=a;
    const da=(a-drag.rot0)*deg;for(const[k,x,y,r0]of drag.kids){const dx=x-it.x,dy=y-it.y;k.x=it.x+dx*Math.cos(da)-dy*Math.sin(da);k.y=it.y+dx*Math.sin(da)+dy*Math.cos(da);k.rot=((r0+a-drag.rot0)%360+360)%360;}render();return;}
   case 'dim':{if(!drag.changed&&Math.hypot(e.clientX-drag.c0[0],e.clientY-drag.c0[1])<3)return;mark();
    if(drag.ot==='i'){const it=byId(drag.oid);if(!it)return;const[lx,ly]=toL(it,w[0],w[1]);it.dim=it.dim||{on:1};if(drag.which==='a')it.dim.a=-ly-it.d/2;else it.dim.b=-lx-it.w/2;}
    else{const g=st.groups.find(x=>x.id===drag.oid);if(!g)return;const b=unionBox(g.ids.map(byId).filter(Boolean).map(aabb));g.dim=g.dim||{on:1};if(drag.which==='a')g.dim.a=b.y0-w[1];else g.dim.b=b.x0-w[0];}
    render();return;}
   case 'walk':wMove(drag.b,w,alt,10/cam.s,drag.w0);render();return;
-  case 'mrot':{mark();let a=Math.atan2(w[1]-drag.c[1],w[0]-drag.c[0])/deg-drag.a0;a=alt?Math.round(a):Math.round(a/15)*15;a=((a%360)+540)%360-180;drag.a=a;applyRot(drag.recs,drag.c,a);render();return;}
+  case 'mrot':{mark();let a=Math.atan2(w[1]-drag.c[1],w[0]-drag.c[0])/deg-drag.a0;a=e.shiftKey?Math.round(a/15)*15:Math.round(a);a=((a%360)+540)%360-180;drag.a=a;applyRot(drag.recs,drag.c,a);render();return;}
   case 'mapmove':geoMove(w);return;
   case 'under':{mark();st.under.x=drag.u0[0]+w[0]-drag.w0[0];st.under.y=drag.u0[1]+w[1]-drag.w0[1];render();return;}
  }
