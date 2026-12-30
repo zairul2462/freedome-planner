@@ -7,6 +7,7 @@ const CATALOG={
  mq10x20:{cat:'tent',kind:'marquee',n:{bm:'Marquee',en:'Marquee'},w:20,d:10,col:'#f2edff',h:3,host:1,grp:'marquee'},
  mq15x30:{cat:'tent',kind:'marquee',n:{bm:'Marquee',en:'Marquee'},w:30,d:15,col:'#f2edff',h:3.5,host:1,grp:'marquee'},
  mq20x30:{cat:'tent',kind:'marquee',n:{bm:'Marquee',en:'Marquee'},w:30,d:20,col:'#f2edff',h:3.5,host:1,grp:'marquee'},
+ mqpw:{cat:'tent',kind:'marquee',n:{bm:'Marquee + platform + dinding',en:'Marquee + platform + walls'},w:20,d:10,col:'#f2edff',h:3,host:1,grp:'marquee',plat:.15,sw:1},
  ar6:{cat:'tent',kind:'arabian',n:{bm:'Arabian',en:'Arabian'},w:6,d:6,col:'#ffe7b0',h:2.6,host:1,grp:'peak'},
  ar10:{cat:'tent',kind:'arabian',n:{bm:'Arabian',en:'Arabian'},w:10,d:10,col:'#ffe7b0',h:2.8,host:1,grp:'peak'},
  pg3:{cat:'tent',kind:'pagoda',n:{bm:'Pagoda',en:'Pagoda'},w:3,d:3,col:'#ffd6ec',h:2.5,host:1,grp:'peak'},
@@ -55,4 +56,9 @@ const OWN_TYPE={box:'cbox',mark:'cmark',marquee:'ctent'};
 const SWATCH=['#f2edff','#ffd6ec','#ffe7b0','#22d3ee','#7df3ff','#a855f7','#c026d3','#ff3da5','#5ef0a0','#3fae6a','#ffd166','#ff9a3d','#4f7cff','#8a8fa3','#e3d3c2','#ffffff'];
 /* solid things are checked for overlaps; flat marks are not */
 function isSolid(d){return !['mark','path','park','label','pin','walk'].includes(d.kind);}
-window.CATALOG=CATALOG;
+/* marquee options and its wall panels (one panel = pole to pole, usually 5 m) */
+function mqOpt(it){const d=CATALOG[it.t]||{};return{plat:it.plat??d.plat??0,sw:it.sw??d.sw??0,bay:it.bay||d.bay||5,dr:it.dr||[]};}
+function mqPanels(it){const o=mqOpt(it),hw=it.w/2,hd=it.d/2,out=[];
+ const side=(k,L,f)=>{const n=Math.max(1,Math.round(L/o.bay)),s=L/n;for(let i=0;i<n;i++)out.push({k:k+i,a:f(i*s-L/2),b:f((i+1)*s-L/2),door:o.dr.includes(k+i)});};
+ side('t',it.w,x=>[x,-hd]);side('b',it.w,x=>[x,hd]);side('l',it.d,y=>[-hw,y]);side('r',it.d,y=>[hw,y]);return out;}
+window.CATALOG=CATALOG;window.mqOpt=mqOpt;window.mqPanels=mqPanels;

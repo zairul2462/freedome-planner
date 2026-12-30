@@ -43,7 +43,12 @@ function itemMesh(it,opt={}){
  const g=new THREE.Group();g.position.set(it.x,0,it.y);g.rotation.y=-(it.rot||0)*DEG;g.userData.id=it.id;g.userData.p=it.p||null;g.userData.host=!!d.host;
  const L=(txt,y,h,fg,bg)=>{if(txt)sprite(g,txt,0,y,0,h,fg,bg);};
  switch(k){
-  case 'marquee':{const pm=mat('#d9d9e2',{metalness:.4,roughness:.5});posts(g,hw,hd,H,5,pm);
+  case 'marquee':{const pm=mat('#d9d9e2',{metalness:.4,roughness:.5}),mo=window.mqOpt?window.mqOpt(it):{plat:0,sw:0,bay:5},pl=mo.plat||0;posts(g,hw,hd,H,mo.bay,pm);
+   if(pl>0){g.add(box(it.w,pl-.03,it.d,mat('#7a6650'),0,0,0),box(it.w,.03,it.d,mat('#c8a97e'),0,pl-.03,0));}
+   if(mo.sw){const wm=new THREE.MeshStandardMaterial({color:'#f6f6fa',transparent:true,opacity:opt.icon?.95:.88,side:THREE.DoubleSide,roughness:.9}),dm=new THREE.MeshBasicMaterial({color:'#ff9a3d',transparent:true,opacity:.12,side:THREE.DoubleSide,depthWrite:false});
+    for(const q of window.mqPanels(it)){const L=Math.hypot(q.b[0]-q.a[0],q.b[1]-q.a[1]),cx=(q.a[0]+q.b[0])/2,cz=(q.a[1]+q.b[1])/2,ang=-Math.atan2(q.b[1]-q.a[1],q.b[0]-q.a[0]),wh=H-.35-pl;
+     const m=new THREE.Mesh(new THREE.BoxGeometry(L-.06,wh,q.door?.01:.03),q.door?dm:wm);m.position.set(cx,pl+wh/2,cz);m.rotation.y=ang;m.castShadow=!q.door;m.receiveShadow=true;m.userData.panel=q.k;g.add(m);
+     if(q.door){const fm2=mat('#ff9a3d');for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.06,wh,.06),fm2);p.position.set(cx+Math.cos(-ang)*s*(L/2-.25),pl+wh/2,cz+Math.sin(-ang)*s*(L/2-.25));g.add(p);}}}}
    const span=Math.min(it.w,it.d),R=H+span*.22,rm=new THREE.MeshStandardMaterial({color:new THREE.Color(c),side:THREE.DoubleSide,transparent:true,opacity:opt.icon?.85:.62,roughness:.9,depthWrite:false});
    const roof=it.w>=it.d?gable(hw,hd,H,R,rm):gable(hd,hw,H,R,rm);if(it.w<it.d)roof.rotation.y=Math.PI/2;roof.castShadow=true;g.add(roof);
    const val=new THREE.MeshStandardMaterial({color:new THREE.Color(c),side:THREE.DoubleSide,roughness:.9});
@@ -122,7 +127,8 @@ export function createViewer(){
   const outer=new THREE.Mesh(new THREE.PlaneGeometry(F.w+600,F.d+600),new THREE.MeshStandardMaterial({color:'#7d9a62',roughness:1}));outer.rotation.x=-Math.PI/2;outer.position.set(cx,-.02,cz);outer.receiveShadow=true;outer.userData.ground=1;root.add(outer);outerM=outer;syncOuter();
   if(st.under&&st.under.src){const U=st.under,h=U.w/U.ar,tx=new THREE.TextureLoader().load(U.src);tx.colorSpace=THREE.SRGBColorSpace;
    const m=new THREE.Mesh(new THREE.PlaneGeometry(U.w,h),new THREE.MeshStandardMaterial({map:tx,transparent:true,opacity:Math.min(1,U.op+.2),roughness:1,depthWrite:false}));m.rotation.x=-Math.PI/2;m.rotation.z=-(U.rot||0)*DEG;m.position.set(U.x+U.w/2,-.01,U.y+h/2);m.receiveShadow=true;m.userData.ground=1;root.add(m);}
-  for(const it of st.items){const g=itemMesh(it);root.add(g);groups.set(it.id,g);}
+  const byId=new Map(st.items.map(i=>[i.id,i]));
+  for(const it of st.items){const g=itemMesh(it);const h=it.p&&byId.get(it.p);if(h&&window.mqOpt&&(h.k||(window.CATALOG[h.t]||{}).kind)==='marquee'){const pl=window.mqOpt(h).plat||0;if(pl>0)g.position.y=pl;}root.add(g);groups.set(it.id,g);}
   for(const p of ex.pins||[]){const m=mat('#ff3da5',{emissive:new THREE.Color('#ff3da5'),emissiveIntensity:.5});const cn=new THREE.Mesh(new THREE.ConeGeometry(.3,1.4,16),m);cn.rotation.x=Math.PI;cn.position.set(p.x,.7,p.y);const sp=new THREE.Mesh(new THREE.SphereGeometry(.45,16,12),m);sp.position.set(p.x,1.75,p.y);pinG.add(cn,sp);sprite(pinG,'📷 '+p.t,p.x,2.7,p.y,.55,'#fff','rgba(255,61,165,.85)');}
   setLabels();
   const R=Math.max(F.w,F.d);sun.position.set(cx-R*.4,R*.9,cz+R*.6);sun.target.position.set(cx,0,cz);
@@ -168,8 +174,9 @@ export function createViewer(){
  function ground(e){setRay(e);const v=new THREE.Vector3();return ray.ray.intersectPlane(plane,v)?[v.x,v.z]:null;}
  function itemOf(o){while(o&&!o.userData.id)o=o.parent;return o;}
  const handles=()=>selG.children.filter(o=>o.userData.h&&o.visible);
- function pickItem(){const hits=ray.intersectObjects(root.children,true).filter(h=>!h.object.userData.lbl);let first=null;
-  for(const h of hits){if(h.object.userData.ground)break;const g=itemOf(h.object);if(!g)continue;if(!first)first=g;
+ let lastPanel=null;
+ function pickItem(){const hits=ray.intersectObjects(root.children,true).filter(h=>!h.object.userData.lbl);let first=null;lastPanel=null;{const h0=hits.find(h=>!h.object.userData.ground);if(h0&&h0.object.userData.panel){const gg=itemOf(h0.object);if(gg)lastPanel={id:gg.userData.id,k:h0.object.userData.panel};}}
+  for(const h of hits){if(h.object.userData.ground)break;const g=itemOf(h.object);if(!g)continue;if(!first){first=g;if(h.object.userData.panel)return g;}
    if(first.userData.host&&g!==first&&g.userData.p===first.userData.id)return g; // a booth under a tent roof wins
    if(!first.userData.host)return first;}
   return first;}
@@ -180,8 +187,8 @@ export function createViewer(){
   if(hs.length&&!api.ro()){const h=hs[0].object;
    if(h.userData.h==='ring'){const c=api.centre();drag={m:'ring',c,a0:Math.atan2(w[1]-c[1],w[0]-c[0]),ids:api.dragSet(),a:0};}
    else{const id=api.sel()[0];drag={m:'walk',id,b:api.walkStart(id,h.userData.h==='wext'?'ext':'pt',h.userData.i)};}
-  }else{const g=pickItem();if(!g)return;api.pick(g.userData.id,e.shiftKey||e.ctrlKey||e.metaKey);if(api.ro()){e.stopImmediatePropagation();return;}
-   drag={m:'move',w0:w,ids:api.dragSet(),moved:false};}
+  }else{const g=pickItem();if(!g)return;const wasSel=api.sel().includes(g.userData.id),pnl=wasSel&&lastPanel&&lastPanel.id===g.userData.id?lastPanel:null;api.pick(g.userData.id,e.shiftKey||e.ctrlKey||e.metaKey);if(api.ro()){e.stopImmediatePropagation();return;}
+   drag={m:'move',w0:w,ids:api.dragSet(),moved:false,pnl};}
   drag.base=new Map((drag.ids||[]).map(id=>{const g=groups.get(id);return[id,g?[g.position.x,g.position.z,g.rotation.y]:null];}));
   e.stopImmediatePropagation();e.preventDefault();ctr.enabled=false;try{el.setPointerCapture(e.pointerId);}catch(er){}},{capture:true});
  el.addEventListener('pointermove',e=>{
@@ -198,6 +205,7 @@ export function createViewer(){
   if(drag){const d=drag;drag=null;ctr.enabled=true;try{el.releasePointerCapture(e.pointerId);}catch(er){}selG.position.set(0,0,0);
    if(d.tmp){disposeG(d.tmp);scene.remove(d.tmp);}
    if(d.m==='move'&&d.moved&&d.d)api.moveEnd(d.d[0],d.d[1]);
+   else if(d.m==='move'&&!d.moved&&d.pnl)api.toggleDoor(d.pnl.id,d.pnl.k);
    else if(d.m==='ring'&&d.a)api.rotEnd(d.a);
    else if(d.m==='walk')api.walkEnd(d.b);
    else showSel();

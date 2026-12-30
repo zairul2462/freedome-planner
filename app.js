@@ -67,6 +67,7 @@ function wEnd(b){const it=b.it,old=JSON.parse(b.pre).items.find(x=>x.id===it.id)
  const same=old&&JSON.stringify([old.x,old.y,old.pts,old.w,old.d])===JSON.stringify([it.x,it.y,it.pts,it.w,it.d]);
  if(same||!it.pts||it.pts.length<2||walkLen(it)<.2){if(old)Object.assign(it,old);return false;}
  push(b.pre);if(!it.p)reparent(it);return true;}
+function toggleDoor(it,k){push();const dr=new Set(it.dr||[]);dr.has(k)?dr.delete(k):dr.add(k);it.dr=[...dr];changed();}
 function findBad(){const bad=new Set(),S=st.items.filter(solid),B=S.map(aabb),F=st.field;
  for(let i=0;i<S.length;i++){const a=S[i],ab=B[i];
   for(let j=i+1;j<S.length;j++){const b=S[j],bb=B[j];if(a.p===b.id||b.p===a.id)continue;
@@ -84,8 +85,15 @@ function drawItem(it,px,bad){
  const R=(fill,op,stroke,w,extra)=>`<rect x="${fm(-hw)}" y="${fm(-hd)}" width="${fm(it.w)}" height="${fm(it.d)}" fill="${fill}" fill-opacity="${op}" stroke="${stroke}" stroke-width="${w??sw}" ${extra||''}/>`;
  const dash=`stroke-dasharray="${fm(5*px)} ${fm(3*px)}"`;
  switch(k){
-  case 'marquee':{s+=R(c,.16,c,fm(px*2));const lg=it.w>=it.d;s+=`<path d="${lg?`M${fm(-hw)} 0H${fm(hw)}`:`M0 ${fm(-hd)}V${fm(hd)}`}" stroke="${c}" stroke-opacity=".55" stroke-width="${sw}" ${dash}/>`;
-   const r=fm(Math.max(.08,2*px));for(const[x,y]of[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]])s+=`<circle cx="${fm(x)}" cy="${fm(y)}" r="${r}" fill="${c}"/>`;break;}
+  case 'marquee':{const mo=mqOpt(it);s+=R(c,.16,c,fm(px*2));
+   if(mo.plat>0)s+=R('#c8a97e',.28,'none',0)+`<rect x="${fm(-hw)}" y="${fm(-hd)}" width="${fm(it.w)}" height="${fm(it.d)}" fill="url(#plank)" pointer-events="none"/>`;const lg=it.w>=it.d;s+=`<path d="${lg?`M${fm(-hw)} 0H${fm(hw)}`:`M0 ${fm(-hd)}V${fm(hd)}`}" stroke="${c}" stroke-opacity=".55" stroke-width="${sw}" ${dash}/>`;
+   const r=fm(Math.max(.08,2*px)),pnl=mqPanels(it);
+   if(mo.sw)for(const q of pnl){if(q.door){const L=Math.hypot(q.b[0]-q.a[0],q.b[1]-q.a[1]),ux=(q.b[0]-q.a[0])/L,uy=(q.b[1]-q.a[1])/L,m=[(q.a[0]+q.b[0])/2,(q.a[1]+q.b[1])/2];let nx=-uy,ny=ux;if(nx*-m[0]+ny*-m[1]<0){nx=-nx;ny=-ny;}
+      const R2=Math.min(L/2,1.6),P1=[m[0]-ux*R2,m[1]-uy*R2],P2=[m[0]+ux*R2,m[1]+uy*R2],sw2=(ux*ny-uy*nx)>0;
+      const leaf=(p,sgn)=>{const t=[p[0]+nx*R2,p[1]+ny*R2];return`M${fm(p[0])} ${fm(p[1])}L${fm(t[0])} ${fm(t[1])}A${fm(R2)} ${fm(R2)} 0 0 ${(sgn>0)===sw2?1:0} ${fm(m[0])} ${fm(m[1])}`;};
+      s+=`<path d="${leaf(P1,1)}${leaf(P2,-1)}" fill="none" stroke="#ff9a3d" stroke-width="${fm(Math.max(.05,1.4*px))}"/><path d="M${fm(q.a[0])} ${fm(q.a[1])}L${fm(P1[0])} ${fm(P1[1])}M${fm(P2[0])} ${fm(P2[1])}L${fm(q.b[0])} ${fm(q.b[1])}" stroke="#ffffff" stroke-width="${fm(Math.max(.12,3*px))}"/>`;}
+     else s+=`<path d="M${fm(q.a[0])} ${fm(q.a[1])}L${fm(q.b[0])} ${fm(q.b[1])}" stroke="#ffffff" stroke-width="${fm(Math.max(.12,3*px))}" stroke-linecap="butt"/>`;}
+   const seen=new Set();for(const q of pnl)for(const[x,y]of[q.a,q.b]){const kk=fm(x)+','+fm(y);if(seen.has(kk))continue;seen.add(kk);s+=`<circle cx="${fm(x)}" cy="${fm(y)}" r="${r}" fill="${c}" stroke="#555" stroke-width="${fm(.6*px)}"/>`;}break;}
   case 'arabian':case 'pagoda':s+=R(c,.82,'#fff')+`<path d="M${fm(-hw)} ${fm(-hd)}L${fm(hw)} ${fm(hd)}M${fm(hw)} ${fm(-hd)}L${fm(-hw)} ${fm(hd)}" stroke="#000" stroke-opacity=".22" stroke-width="${sw}"/>`;break;
   case 'canopy':s+=R(c,.72,'#fff');break;
   case 'shell':{const wl=it.wl??d.wl??'lbr';s+=R(c,.3,'none',0)+`<path d="${wl.includes('b')?`M${fm(-hw)} ${fm(-hd)}H${fm(hw)}`:''}${wl.includes('l')?`M${fm(-hw)} ${fm(hd)}V${fm(-hd)}`:''}${wl.includes('r')?`M${fm(hw)} ${fm(-hd)}V${fm(hd)}`:''}" fill="none" stroke-linecap="square" stroke="#fff" stroke-width="${fm(Math.max(.07,2.2*px))}"/><path d="M${fm(-hw)} ${fm(hd)}H${fm(hw)}" stroke="${c}" stroke-width="${fm(Math.max(.05,1.5*px))}"/>`;break;}
@@ -192,6 +200,8 @@ function selSvg(px){
   else{const c=drag.c;g+=`<circle cx="${fm(c[0])}" cy="${fm(c[1])}" r="${fm(4*px)}" fill="#22d3ee" pointer-events="none"/><text x="${fm(c[0])}" y="${fm(c[1]-10*px)}" font-size="${fm(13*px)}" text-anchor="middle" fill="#fff" font-weight="700" pointer-events="none">${fm(drag.a)}°</text>`;}
   if(!(drag&&drag.m==='mrot'))g+=`<path d="M${fm(cx)} ${fm(b.y0-8*px)}V${fm(hy)}" stroke="#22d3ee" stroke-width="${fm(1.4*px)}" pointer-events="none"/><circle cx="${fm(cx)}" cy="${fm(hy)}" r="${fm(9*px)}" fill="#fff" stroke="#22d3ee" stroke-width="${fm(2*px)}" data-h="mrot" style="cursor:grab"/><text x="${fm(cx)}" y="${fm(hy+4*px)}" font-size="${fm(11*px)}" text-anchor="middle" fill="#0b7285" font-weight="800" pointer-events="none">⟳</text>`;}}
  if(one&&drag&&drag.m==='rot'){const f=14*px;g+=`<text x="${fm(one.x)}" y="${fm(one.y+f*.35)}" font-size="${fm(f)}" text-anchor="middle" fill="#fff" stroke="#0d0820" stroke-width="${fm(3*px)}" paint-order="stroke" font-weight="800" pointer-events="none">${fm(one.rot)}°</text>`;}
+ if(one&&!RO()&&K(one)==='marquee'&&mqOpt(one).sw){let q='';for(const p of mqPanels(one))q+=`<path d="M${fm(p.a[0])} ${fm(p.a[1])}L${fm(p.b[0])} ${fm(p.b[1])}" stroke="${p.door?'#ff9a3d':'#22d3ee'}" stroke-opacity=".35" stroke-width="${fm(12*px)}" data-h="wall" data-p="${p.k}" style="cursor:pointer"><title>${LANG==='en'?(p.door?'Door: tap to make it a wall':'Wall: tap to make it a door'):(p.door?'Pintu: ketik untuk jadi dinding':'Dinding: ketik untuk jadi pintu')}</title></path>`;
+  g+=`<g transform="translate(${fm(one.x)} ${fm(one.y)}) rotate(${fm(one.rot)})">${q}</g>`;}
  if(one&&!RO()&&isWalk(one)){const P=walkWorld(one),r=7*px,ww=one.ww||1.2;
   for(let i=0;i<P.length-1;i++){const p=P[i],q=P[i+1],L=Math.hypot(q[0]-p[0],q[1]-p[1]);if(L/px<40)continue;g+=`<rect x="${fm((p[0]+q[0])/2-r*.8)}" y="${fm((p[1]+q[1])/2-r*.8)}" width="${fm(r*1.6)}" height="${fm(r*1.6)}" rx="${fm(r*.3)}" fill="#ff9a3d" stroke="#fff" stroke-width="${fm(1.5*px)}" data-h="wseg" data-i="${i}" style="cursor:move"/>`;}
   P.forEach((p,i)=>{g+=`<circle cx="${fm(p[0])}" cy="${fm(p[1])}" r="${fm(r)}" fill="#fff" stroke="#ff9a3d" stroke-width="${fm(2.2*px)}" data-h="wpt" data-i="${i}" style="cursor:grab"/>`;});
@@ -206,7 +216,7 @@ function viewRect(){const{W,H}=stageSize(),b={x0:1e9,y0:1e9,x1:-1e9,y1:-1e9};for
 function workArea(pad){const its=st.items;let b;if(its.length)b=unionBox(its.map(aabb));else{const F=st.field;b={x0:0,y0:0,x1:F.w,y1:F.d};}const p=pad??0;return{x0:b.x0-p,y0:b.y0-p,x1:b.x1+p,y1:b.y1+p};}
 function scene(sc,live,vb){
  const px=1/sc,F=st.field,base=UNIT==='ft'?1/FT:1,U=st.under;let g='';
- g+=`<defs><pattern id="gm" width="${fm(base)}" height="${fm(base)}" patternUnits="userSpaceOnUse"><path d="M${fm(base)} 0H0V${fm(base)}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="${fm(px)}"/></pattern><pattern id="gM" width="${fm(base*10)}" height="${fm(base*10)}" patternUnits="userSpaceOnUse"><path d="M${fm(base*10)} 0H0V${fm(base*10)}" fill="none" stroke="rgba(255,255,255,.26)" stroke-width="${fm(px*1.2)}"/></pattern><pattern id="hatch" width="1.2" height="1.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V1.2" stroke="rgba(220,225,240,.42)" stroke-width=".35"/></pattern></defs>`;
+ g+=`<defs><pattern id="gm" width="${fm(base)}" height="${fm(base)}" patternUnits="userSpaceOnUse"><path d="M${fm(base)} 0H0V${fm(base)}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="${fm(px)}"/></pattern><pattern id="gM" width="${fm(base*10)}" height="${fm(base*10)}" patternUnits="userSpaceOnUse"><path d="M${fm(base*10)} 0H0V${fm(base*10)}" fill="none" stroke="rgba(255,255,255,.26)" stroke-width="${fm(px*1.2)}"/></pattern><pattern id="plank" width="0.6" height="100" patternUnits="userSpaceOnUse"><path d="M0 0V100" stroke="rgba(90,70,48,.35)" stroke-width=".03"/></pattern><pattern id="hatch" width="1.2" height="1.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V1.2" stroke="rgba(220,225,240,.42)" stroke-width=".35"/></pattern></defs>`;
  if(U&&U.src){const h=U.w/U.ar,cx=U.x+U.w/2,cy=U.y+h/2,mv=live&&!U.lock&&!RO();
   g+=`<image href="${U.src}" x="${fm(U.x)}" y="${fm(U.y)}" width="${fm(U.w)}" height="${fm(h)}" preserveAspectRatio="none" opacity="${U.op}" transform="rotate(${U.rot||0} ${fm(cx)} ${fm(cy)})"${mv?' data-under="1" style="cursor:move"':' pointer-events="none"'}/>`;
   if(mv)g+=`<rect x="${fm(U.x)}" y="${fm(U.y)}" width="${fm(U.w)}" height="${fm(h)}" fill="none" stroke="#ffd166" stroke-width="${fm(2*px)}" stroke-dasharray="${fm(8*px)} ${fm(4*px)}" transform="rotate(${U.rot||0} ${fm(cx)} ${fm(cy)})" pointer-events="none"/>`;}
@@ -273,6 +283,7 @@ function addItem(type,x,y,tpl){
  if(d.auto)it.n=nextName(d.auto);
  if(type==='label')it.n=LANG==='en'?'TEXT':'TEKS';
  if(type==='pin')it.n='360';
+ if(d.plat!=null)it.plat=d.plat;if(d.sw!=null)it.sw=d.sw;
  if(d.kind==='walk'){it.ww=d.w;it.pts=[[0,-d.d/2],[0,d.d/2]];fixWalk(it);}
  snapPos(it);st.items.push(it);
  if(isHost(it))adopt(it);else reparent(it);
@@ -329,6 +340,7 @@ svg.addEventListener('pointerdown',e=>{
  const hh=e.target.closest('[data-h]'),dm=e.target.closest('[data-dim]'),gi=e.target.closest('[data-id]'),un=e.target.closest('[data-under]');
  if(e.button===1){drag={m:'vrot',x0:e.clientX,r0:cam.r};e.preventDefault();return;}
  if(e.button===2){drag={m:'pan',c0:[e.clientX,e.clientY],cam0:{x:cam.x,y:cam.y}};return;}
+ if(!ro&&hh&&hh.dataset.h==='wall'){const it=byId([...sel][0]);if(it)toggleDoor(it,hh.dataset.p);return;}
  if(!ro&&hh&&/^w(pt|ext|seg)$/.test(hh.dataset.h)){const it=byId([...sel][0]);if(!it)return;const i=+hh.dataset.i,m=hh.dataset.h.slice(1);
   if(m==='pt'){const now=Date.now(),id='w'+it.id+':'+i;if(tapInfo&&tapInfo.id===id&&now-tapInfo.t<350&&it.pts.length>2){push();it.pts.splice(i,1);fixWalk(it);tapInfo=null;changed();return;}tapInfo={id,t:now};}
   drag={m:'walk',b:wStart(it,m,i),w0:w};render();return;}
@@ -476,6 +488,10 @@ function renderPanel(){
   h+=`<p class="small">${LANG==='en'?'Double-click one box to change only that box.':'Klik dua kali satu kotak untuk ubah kotak itu sahaja.'}</p>`;}
  else if(items.length===1){const it=items[0],d=D(it),k=K(it);
   h+=`<div class="sec">${t('secSel')}</div><div class="f"><label>${t('name')}</label><input data-f="n" value="${esc(it.n)}" placeholder="${esc(nm(d.n))}" ${dis} maxlength="60"></div>`;
+  if(k==='marquee'){const mo=mqOpt(it),pn=mqPanels(it),nd=pn.filter(p=>p.door).length;
+   h+=`<div class="row2"><label class="chk"><input type="checkbox" data-f="platon" ${mo.plat>0?'checked':''} ${dis}> ${LANG==='en'?'Platform floor':'Lantai platform'}</label>${mo.plat>0?uIn('plat',mo.plat,LANG==='en'?'Platform height':'Tinggi platform'):'<div></div>'}</div>`;
+   h+=`<div class="row2"><label class="chk"><input type="checkbox" data-f="sw" ${mo.sw?'checked':''} ${dis}> ${LANG==='en'?'Side walls':'Dinding sisi'}</label><div class="f"><label>${LANG==='en'?'Pole to pole':'Tiang ke tiang'}</label><select data-f="bay" ${dis}>${[5,3,4,6].map(v=>`<option value="${v}" ${v===mo.bay?'selected':''}>${fmtL(v)}</option>`).join('')}</select></div></div>`;
+   if(mo.sw)h+=`<div class="cnt sub"><span>${LANG==='en'?'Wall panels':'Panel dinding'}</span><b>${pn.length-nd}</b></div><div class="cnt sub"><span>${LANG==='en'?'Doors':'Pintu'}</span><b>${nd}</b></div><p class="small">${LANG==='en'?'Tap any wall (2D or 3D) to make it a door, tap again to close it.':'Ketik mana-mana dinding (2D atau 3D) untuk jadikan pintu, ketik lagi untuk tutup.'}</p>`;}
   if(k==='shell'){const wl=it.wl??d.wl??'lbr',O=[['lbr',LANG==='en'?'3 walls (closed)':'3 dinding (tertutup)'],['lb',LANG==='en'?'Corner: back + left':'Sudut: belakang + kiri'],['br',LANG==='en'?'Corner: back + right':'Sudut: belakang + kanan'],['b',LANG==='en'?'Open: back wall only':'Terbuka: dinding belakang sahaja'],['',LANG==='en'?'No walls (island)':'Tiada dinding (pulau)']];
    h+=`<div class="f"><label>${LANG==='en'?'Walls':'Dinding'}</label><select data-f="wl" ${dis}>${O.map(([v,l])=>`<option value="${v}" ${v===wl?'selected':''}>${l}</option>`).join('')}</select></div>`;}
   if(d.cat==='tent')h+=`<div class="f"><label>${t('type')}</label><select data-f="k" ${dis}>${['marquee','arabian','pagoda','canopy'].map(x=>`<option value="${x}" ${x===k?'selected':''}>${esc(nm(CATALOG[{marquee:'mq10x10',arabian:'ar6',pagoda:'pg3',canopy:'cn3'}[x]].n))}</option>`).join('')}</select></div>`;
@@ -528,6 +544,10 @@ $('panel').addEventListener('change',e=>{
  if(f==='n')it.n=el.value.trim();
  else if(f==='k'){if(el.value===D(it).kind)delete it.k;else it.k=el.value;}
  else if(f==='wl'){it.wl=el.value;}
+ else if(f==='platon'){it.plat=el.checked?(it.platLast||.15):0;if(!el.checked)it.platLast=mqOpt({...it,plat:undefined}).plat||.15;}
+ else if(f==='plat'){const v=fromU(num(el.value));if(v>=0&&v<=3)it.plat=fm(v);}
+ else if(f==='sw'){it.sw=el.checked?1:0;}
+ else if(f==='bay'){it.bay=+el.value;it.dr=[];}
  else if(f==='ww'){const v=fromU(num(el.value));if(v>=.3&&v<=20){it.ww=fm(v);fixWalk(it);}}
  else if(f==='w'||f==='d'){const v=fromU(num(el.value));if(v>0){const A=toW(it,-it.w/2,-it.d/2);it[f]=fm(v);if(K(it)==='round'){it.w=it.d=fm(v);}const c=toW({x:A[0],y:A[1],rot:it.rot},it.w/2,it.d/2);it.x=c[0];it.y=c[1];if(isHost(it))adopt(it);}}
  else if(f==='rot'){const v=num(el.value);if(isFinite(v)){const a=((v%360)+360)%360,da=(a-it.rot)*deg;if(isHost(it))for(const k of kids(it)){const dx=k.x-it.x,dy=k.y-it.y;k.x=it.x+dx*Math.cos(da)-dy*Math.sin(da);k.y=it.y+dx*Math.sin(da)+dy*Math.cos(da);k.rot=((k.rot+a-it.rot)%360+360)%360;}it.rot=a;}}
@@ -561,6 +581,8 @@ function renderCount(){
  h+=`<div class="cnt"><span>${t('areas')}</span><b>${cats.area.length}</b></div>${sub(cats.area)}`;
  const oth=[...cats.misc,...mine];h+=`<div class="cnt"><span>${t('others')}</span><b>${oth.length}</b></div>${sub(oth)}`;
  h+=`<div class="cnt"><span>${t('tentArea')}</span><b>${fmtA(tArea)}</b></div>`;
+ {const mq=tents.filter(i=>K(i)==='marquee');const pa=mq.filter(i=>mqOpt(i).plat>0).reduce((s,i)=>s+i.w*i.d,0);let wp=0,dp=0;for(const i of mq)if(mqOpt(i).sw)for(const p of mqPanels(i))p.door?dp++:wp++;
+  if(pa)h+=`<div class="cnt sub"><span>${LANG==='en'?'Platform floor':'Lantai platform'}</span><b>${fmtA(pa)}</b></div>`;if(wp+dp)h+=`<div class="cnt sub"><span>${LANG==='en'?'Wall panels / doors':'Panel dinding / pintu'}</span><b>${wp} / ${dp}</b></div>`;}
  if(bad)h+=`<div class="cnt warn"><span>⚠ ${bad} ${t('overlap')}</span></div>`;
  $('count').innerHTML=h;}
 
@@ -580,6 +602,7 @@ const api3D={
  snapD:(dx,dy,alt)=>{if(!snapOn||alt)return[dx,dy];const g=snapStep();return[Math.round(dx/g)*g,Math.round(dy/g)*g];},
  moveEnd(dx,dy){if(RO())return;const{movers,recs}=selRecs();if(!recs.length)return;push();for(const r of recs){r.it.x=fm(r.it.x+dx);r.it.y=fm(r.it.y+dy);}for(const m of movers){if(isHost(m))adopt(m);else reparent(m);}changed();},
  rotEnd(a){rotAll(a);},
+ toggleDoor(id,k){const it=byId(id);if(it&&!RO())toggleDoor(it,k);},
  walk(id){const it=byId(id);if(!it||!isWalk(it))return null;return{P:walkWorld(it),ww:it.ww||1.2,h:Hh(it),col:it.col||D(it).col};},
  walkStart(id,m,i){const it=byId(id);return wStart(it,m,i);},
  walkMove(b,w,alt){return wMove(b,w,alt,.6,w);},
