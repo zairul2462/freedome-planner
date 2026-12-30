@@ -17,7 +17,9 @@ const unrot=(sx,sy)=>{const a=cam.r*Math.PI/180,c=Math.cos(a),s=Math.sin(a);retu
 let sel=new Set(),selG=null,inGroup=null,multiOn=false;
 let hist=[],redoS=[];
 let dimMode=localStorage.getItem('fp_dim')||'auto';
-let snapOn=localStorage.getItem('fp_snap')!=='0';
+let snapOn=localStorage.getItem('fp_snap')!=='0',snapView=localStorage.getItem('fp_snapv')==='1';
+/* the angle things snap to when "Snap to view" is on: items then sit straight on screen */
+const viewTh=()=>snapView?(((-cam.r)%360+540)%360-180):null;
 let tab='tent',view='2d',showMini=false,cal=null,clip=null;
 let lib=[];try{lib=JSON.parse(localStorage.getItem('fp_lib')||'[]');}catch(e){lib=[];}
 const RO=()=>!!(cloud&&cloud.role==='view');
@@ -172,7 +174,10 @@ function dimLine(o){
  return s+'</g>';
 }
 function dimsSvg(sc){
- if(dimMode==='none')return'';const px=1/sc,MIN=44,all=dimMode==='all';let g='';
+ if(dimMode==='none')return'';const px=1/sc;return dimSpecs(sc,18*px,44*px).map(o=>dimLine({...o,px})).join('');}
+/* which size lines to show: sc = screen pixels per metre (3D passes a fixed value), defI/defG = default gap for items/groups in metres */
+function dimSpecs(sc,defI,defG){
+ if(dimMode==='none')return[];const MIN=44,all=dimMode==='all';const g=[];
  const its=st.items.filter(it=>!['label','pin','walk'].includes(K(it))&&!(it.dim&&it.dim.on===0));
  const bx=new Map(its.map(it=>[it.id,aabb(it)]));
  const same=(a,b)=>Math.abs(a-b)<.02;
@@ -184,11 +189,15 @@ function dimsSvg(sc){
     if(sb&&it.dim?.b==null&&same(o.d,it.d)&&same(b.y0,a.y0)&&same(b.x1,a.x0))sb=false;
     if(sa&&it.dim?.a==null&&same(o.w,it.w)&&same(b.x0,a.x0)&&same(b.y1,a.y0))sa=false;}}
   if(!sa&&!sb)continue;
-  g+=dimLine({cx:it.x,cy:it.y,w:it.w,d:it.d,rot:it.rot,a:it.dim?.a,b:it.dim?.b,def:18*px,col:'#7df3ff',ot:'i',oid:it.id,px,sa,sb});}
+  g.push({cx:it.x,cy:it.y,w:it.w,d:it.d,rot:it.rot,a:it.dim?.a,b:it.dim?.b,def:defI,col:'#7df3ff',ot:'i',oid:it.id,sa,sb});}
  for(const gr of st.groups){if(gr.dim&&gr.dim.on===0)continue;const m=gr.ids.map(byId).filter(Boolean);if(m.length<2)continue;
   const F=groupFrame(m),w=F.w,d=F.d;
-  g+=dimLine({cx:F.cx,cy:F.cy,w,d,rot:F.rot,a:gr.dim?.a,b:gr.dim?.b,def:44*px,col:'#ff7ac8',ot:'g',oid:gr.id,px,sa:all||w*sc>=MIN,sb:all||d*sc>=MIN,pre:t('total')+' '});}
+  g.push({cx:F.cx,cy:F.cy,w,d,rot:F.rot,a:gr.dim?.a,b:gr.dim?.b,def:defG,col:'#ff7ac8',ot:'g',oid:gr.id,sa:all||w*sc>=MIN,sb:all||d*sc>=MIN,pre:t('total')+' '});}
  return g;}
+/* move a size line to world point w (used by 2D and 3D) */
+function dimSet(ot,oid,which,w){
+ if(ot==='i'){const it=byId(oid);if(!it)return;const[lx,ly]=toL(it,w[0],w[1]);it.dim=it.dim||{on:1};if(which==='a')it.dim.a=fm(-ly-it.d/2);else it.dim.b=fm(-lx-it.w/2);}
+ else{const g=st.groups.find(x=>x.id===oid);if(!g)return;const F=groupFrame(g.ids.map(byId).filter(Boolean));if(!F)return;const[lx,ly]=toL({x:F.cx,y:F.cy,rot:F.rot},w[0],w[1]);g.dim=g.dim||{on:1};if(which==='a')g.dim.a=fm(-ly-F.d/2);else g.dim.b=fm(-lx-F.w/2);}}
 function gapSvg(px){
  if(!drag||drag.m!=='move'||!drag.changed)return'';
  const mv=new Set(drag.recs.map(r=>r.it.id)),box=unionBox(drag.movers.map(aabb)),p0=drag.movers[0];
@@ -289,7 +298,7 @@ function loadData(d){const n=newPlan();st=Object.assign(n,d||{});st.items=(st.it
 
 /* ================= edit actions ================= */
 function nextName(pre){let m=0;const re=new RegExp('^'+pre+'(\\d+)$');for(const it of st.items){const r=re.exec(it.n||'');if(r)m=Math.max(m,+r[1]);}return pre+(m+1);}
-function snapPos(it){if(!snapOn)return;const g=snapStep(),b=aabb(it);it.x+=Math.round(b.x0/g)*g-b.x0;it.y+=Math.round(b.y0/g)*g-b.y0;}
+function snapPos(it){if(!snapOn)return;const g=snapStep(),a=viewTh()!=null?th90(viewTh()):0,b=fbox(it,a);let dx=Math.round(b.x0/g)*g-b.x0,dy=Math.round(b.y0/g)*g-b.y0;if(a)[dx,dy]=rotXY(dx,dy,a);it.x+=dx;it.y+=dy;}
 function adopt(h){for(const it of st.items){if(it===h||isHost(it)||it.p||groupOf(it.id))continue;if(inside(h,it.x,it.y))it.p=h.id;}}
 function reparent(it){if(isHost(it))return;const h=hostAt(it.x,it.y,it);it.p=h?h.id:null;}
 function placeLayout(key,cx,cy){
@@ -309,6 +318,7 @@ function addItem(type,x,y,tpl){
  if(type==='pin')it.n='360';
  if(d.plat!=null)it.plat=d.plat;if(d.sw!=null)it.sw=d.sw;
  if(d.kind==='walk'){it.ww=d.w;it.pts=[[0,-d.d/2],[0,d.d/2]];fixWalk(it);}
+ if(viewTh()!=null&&Math.abs(viewTh())>.01)it.rot=fm(viewTh());
  snapPos(it);st.items.push(it);
  if(isHost(it))adopt(it);else reparent(it);
  sel=new Set([it.id]);selG=null;changed();}
@@ -350,7 +360,7 @@ function selRecs(){const movers=topMovers(selItems()),recs=[],seen=new Set();
 function applyRot(recs,c,a){const r=a*deg,co=Math.cos(r),si=Math.sin(r);for(const q of recs){const dx=q.x-c[0],dy=q.y-c[1];q.it.x=c[0]+dx*co-dy*si;q.it.y=c[1]+dx*si+dy*co;q.it.rot=((q.r+a)%360+360)%360;}}
 function selCentre(movers){const b=unionBox(movers.map(aabb));return[(b.x0+b.x1)/2,(b.y0+b.y1)/2];}
 function rotAll(a){if(RO())return;const{movers,recs}=selRecs();if(!movers.length)return;if(movers.length===1)return rotSel(a);push();applyRot(recs,selCentre(movers),a);for(const m of movers){if(isHost(m))adopt(m);else reparent(m);}changed();}
-function nudge(dx,dy){if(RO())return;const list=topMovers(selItems());if(!list.length)return;push();const mv=new Set();for(const it of list){mv.add(it);if(isHost(it))kids(it).forEach(k=>mv.add(k));}for(const it of mv){it.x+=dx;it.y+=dy;}list.forEach(reparent);changed();}
+function nudge(dx,dy){if(RO())return;if(viewTh()!=null)[dx,dy]=rotXY(dx,dy,viewTh());const list=topMovers(selItems());if(!list.length)return;push();const mv=new Set();for(const it of list){mv.add(it);if(isHost(it))kids(it).forEach(k=>mv.add(k));}for(const it of mv){it.x+=dx;it.y+=dy;}list.forEach(reparent);changed();}
 
 /* ================= pointer: pan, zoom, select, move, resize, rotate, size lines ================= */
 const ptrs=new Map();let drag=null,pinch=null,tapInfo=null;
@@ -383,7 +393,7 @@ svg.addEventListener('pointerdown',e=>{
   if(ro)return;
   const movers=topMovers(selItems()),recs=[];const seen=new Set();
   for(const m of movers){if(!seen.has(m.id)){seen.add(m.id);recs.push({it:m,x:m.x,y:m.y});}if(isHost(m))for(const k of kids(m))if(!seen.has(k.id)){seen.add(k.id);recs.push({it:k,x:k.x,y:k.y});}}
-  const th=movers.length&&movers.every(m=>Math.abs(th90(m.rot-movers[0].rot))<.5)?th90(movers[0].rot):0;
+  const th=viewTh()!=null?th90(viewTh()):movers.length&&movers.every(m=>Math.abs(th90(m.rot-movers[0].rot))<.5)?th90(movers[0].rot):0;
   drag={m:'move',w0:w,movers,recs,th,box0:unionBox(movers.map(m=>fbox(m,th))),pre:snap(),changed:false};return;}
  if(!ro&&un){const U=st.under;drag={m:'under',w0:w,u0:[U.x,U.y],pre:snap()};return;}
  if((e.shiftKey||multiOn)&&!ro){drag={m:'box',a:w,b:w,base:new Set(sel)};return;}
@@ -420,9 +430,7 @@ svg.addEventListener('pointermove',e=>{
   case 'rot':{mark();const it=drag.it;let a=Math.atan2(w[1]-it.y,w[0]-it.x)/deg+90;a=e.shiftKey?Math.round(a/15)*15:Math.round(a);a=((a%360)+360)%360;it.rot=a;
    const da=(a-drag.rot0)*deg;for(const[k,x,y,r0]of drag.kids){const dx=x-it.x,dy=y-it.y;k.x=it.x+dx*Math.cos(da)-dy*Math.sin(da);k.y=it.y+dx*Math.sin(da)+dy*Math.cos(da);k.rot=((r0+a-drag.rot0)%360+360)%360;}render();return;}
   case 'dim':{if(!drag.changed&&Math.hypot(e.clientX-drag.c0[0],e.clientY-drag.c0[1])<3)return;mark();
-   if(drag.ot==='i'){const it=byId(drag.oid);if(!it)return;const[lx,ly]=toL(it,w[0],w[1]);it.dim=it.dim||{on:1};if(drag.which==='a')it.dim.a=-ly-it.d/2;else it.dim.b=-lx-it.w/2;}
-   else{const g=st.groups.find(x=>x.id===drag.oid);if(!g)return;const F=groupFrame(g.ids.map(byId).filter(Boolean));if(!F)return;const[lx,ly]=toL({x:F.cx,y:F.cy,rot:F.rot},w[0],w[1]);g.dim=g.dim||{on:1};if(drag.which==='a')g.dim.a=-ly-F.d/2;else g.dim.b=-lx-F.w/2;}
-   render();return;}
+   dimSet(drag.ot,drag.oid,drag.which,w);render();return;}
   case 'walk':wMove(drag.b,w,alt,10/cam.s,drag.w0);render();return;
   case 'mrot':{mark();let a=Math.atan2(w[1]-drag.c[1],w[0]-drag.c[0])/deg-drag.a0;a=e.shiftKey?Math.round(a/15)*15:Math.round(a);a=((a%360)+540)%360-180;drag.a=a;applyRot(drag.recs,drag.c,a);render();return;}
   case 'mapmove':geoMove(w);return;
@@ -615,7 +623,7 @@ function renderCount(){
 
 /* ================= 3D ================= */
 let V=null,v3T=null;
-async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261230h');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
+async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261230i');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
 function build3D(){if(!V)return;V.build(st,{pins:pins3D(),map:mapOn(),area:workArea(),key:pid});ground3D(V);}
 const api3D={
  ro:()=>RO(),sel:()=>[...sel].filter(id=>byId(id)),
@@ -633,7 +641,11 @@ const api3D={
  walk(id){const it=byId(id);if(!it||!isWalk(it))return null;return{P:walkWorld(it),ww:it.ww||1.2,h:Hh(it),col:it.col||D(it).col};},
  walkStart(id,m,i){const it=byId(id);return wStart(it,m,i);},
  walkMove(b,w,alt){return wMove(b,w,alt,.6,w);},
- walkEnd(b){if(wEnd(b))changed();else build3D();}};
+ walkEnd(b){if(wEnd(b))changed();else build3D();},
+ dims(){return dimSpecs(22,.8,2.5).map(o=>({...o,ta:(o.pre||'')+fmtL(o.w),tb:(o.pre||'')+fmtL(o.d)}));},
+ dimStart(){return snap();},
+ dimMove(ot,oid,which,w){if(!RO())dimSet(ot,oid,which,w);},
+ dimEnd(pre){push(pre);changed();}};
 function upd3D(){if(!V||(view!=='3d'&&!showMini))return;clearTimeout(v3T);v3T=setTimeout(build3D,200);}
 async function setView(v){
  view=v;document.querySelectorAll('#segView button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
@@ -651,14 +663,15 @@ $('lblBtn').onclick=()=>{if(!V)return;const on=V.toggleLabels();$('lblBtn').clas
 $('zIn').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(1.25,r.left+r.width/2,r.top+r.height/2);};
 $('zOut').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(.8,r.left+r.width/2,r.top+r.height/2);};
 $('zPct').onclick=fitField;$('compass').onclick=()=>turnView(0,true);$('vrL').onclick=()=>turnView(-15);$('vrR').onclick=()=>turnView(15);$('fitBtn').onclick=fitField;
-function syncTools(){$('snapBtn').classList.toggle('on',snapOn);$('dimMode').textContent=t({auto:'dimAuto',all:'dimAll',none:'dimNone'}[dimMode]);
+function syncTools(){$('snapBtn').classList.toggle('on',snapOn);$('snapVBtn').classList.toggle('on',snapView);$('snapVBtn').title=t('snapViewT');$('dimMode').textContent=t({auto:'dimAuto',all:'dimAll',none:'dimNone'}[dimMode]);
  document.querySelectorAll('#segUnit button').forEach(b=>b.classList.toggle('on',b.dataset.u===UNIT));
  document.querySelectorAll('#segLang button').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));
  document.querySelectorAll('#segView button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
  $('undoBtn').disabled=!hist.length;$('redoBtn').disabled=!redoS.length;}
 $('multiBtn').onclick=()=>{multiOn=!multiOn;$('multiBtn').classList.toggle('on',multiOn);if(multiOn)toast(t('multiOn'));};
 $('snapBtn').onclick=()=>{snapOn=!snapOn;localStorage.setItem('fp_snap',snapOn?'1':'0');syncTools();};
-$('dimBtn').onclick=()=>{dimMode={auto:'all',all:'none',none:'auto'}[dimMode];localStorage.setItem('fp_dim',dimMode);syncTools();render();};
+$('snapVBtn').onclick=()=>{snapView=!snapView;localStorage.setItem('fp_snapv',snapView?'1':'0');syncTools();toast(snapView?(LANG==='en'?'Snap to view ON: new items, dragging and arrow keys follow the angle you are looking from':'Snap ikut pandangan HIDUP: barang baru, seret dan anak panah ikut sudut pandangan anda'):(LANG==='en'?'Snap to view OFF':'Snap ikut pandangan MATI'));};
+$('dimBtn').onclick=()=>{dimMode={auto:'all',all:'none',none:'auto'}[dimMode];localStorage.setItem('fp_dim',dimMode);syncTools();render();V&&V.showDims();};
 $('segUnit').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;UNIT=b.dataset.u;localStorage.setItem('fp_unit',UNIT);refreshAll();});
 $('segLang').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LANG=b.dataset.l;localStorage.setItem('fp_lang',LANG);applyI18n();refreshAll();});
 $('undoBtn').onclick=undo;$('redoBtn').onclick=redo;

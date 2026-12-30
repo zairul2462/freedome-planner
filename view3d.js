@@ -169,7 +169,7 @@ export function createViewer(){
  ctr.mouseButtons={LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.ROTATE,RIGHT:THREE.MOUSE.PAN};
  scene.add(new THREE.HemisphereLight('#ffffff','#5a6b45',1.15));
  const sun=new THREE.DirectionalLight('#fff6e8',2.1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;scene.add(sun,sun.target);
- const root=new THREE.Group(),pinG=new THREE.Group(),groundG=new THREE.Group(),selG=new THREE.Group();scene.add(root,pinG,groundG,selG);
+ const root=new THREE.Group(),pinG=new THREE.Group(),groundG=new THREE.Group(),selG=new THREE.Group(),dimG=new THREE.Group();scene.add(root,pinG,groundG,selG,dimG);
  let roofs=true,host=null,obs=null,running=false,labels=true,lastKey='',raf=0,api=null,outerM=null;
  const groups=new Map();
 
@@ -198,7 +198,25 @@ export function createViewer(){
   const R=Math.max(F.w,F.d);sun.position.set(cx-R*.4,R*.9,cz+R*.6);sun.target.position.set(cx,0,cz);
   const sc=sun.shadow.camera;sc.left=-R*.8;sc.right=R*.8;sc.top=R*.8;sc.bottom=-R*.8;sc.near=1;sc.far=R*3;sc.updateProjectionMatrix();
   fieldNow={w:F.w,d:F.d,cx,cz};const key=ex.key||[F.w,F.d,cx,cz].map(Math.round).join('x');if(key!==lastKey){lastKey=key;preset('angle');}
-  showSel();}
+  showSel();showDims();}
+ /* ---------- size lines on the ground (same lines as 2D; drag a line to move it out of the way) ---------- */
+ let dimHits=[];const dimMats=new Map();
+ const dMat=c=>{if(!dimMats.has(c)){const m=new THREE.MeshBasicMaterial({color:c,depthTest:false,transparent:true});dimMats.set(c,m);keep.add(m);}return dimMats.get(c);};
+ const hitMat=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthTest:false});
+ function showDims(){disposeG(dimG);dimHits=[];if(!api||!api.dims)return;
+  for(const o of api.dims()){const pv=new THREE.Group();pv.position.set(o.cx,.06,o.cy);pv.rotation.y=-(o.rot||0)*DEG;dimG.add(pv);
+   const hw=o.w/2,hd=o.d/2,big=Math.max(o.w,o.d),t=Math.min(.12,Math.max(.04,big*.004)),tk=Math.max(.25,t*4),m=dMat(o.col);
+   const seg=(x1,z1,x2,z2,th,mm)=>{const L=Math.hypot(x2-x1,z2-z1);if(L<1e-3)return null;const b=new THREE.Mesh(new THREE.PlaneGeometry(L,th),mm);b.rotation.x=-Math.PI/2;
+     const q=new THREE.Group();q.position.set((x1+x2)/2,0,(z1+z2)/2);q.rotation.y=-Math.atan2(z2-z1,x2-x1);q.add(b);b.renderOrder=24;pv.add(q);return b;};
+   const lab=(txt,x,z,L)=>{const{tx,ar}=textTex(txt,{fg:o.col,bg:'rgba(7,4,15,.88)',px:64});const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,transparent:true}));
+     const h=Math.max(.35,Math.min(1.8,L*.07));s.scale.set(h*ar,h,1);s.position.set(x,h*.6,z);s.renderOrder=26;pv.add(s);};
+   const hit=(x1,z1,x2,z2,which)=>{const b=seg(x1,z1,x2,z2,Math.max(.9,t*10),hitMat);if(b){b.userData.dim={ot:o.ot,oid:o.oid,which};dimHits.push(b);}};
+   if(o.sa){const off=o.a??o.def,z=-hd-off,sg=off>=0?1:-1,ze=z-sg*tk;
+    seg(-hw,-hd,-hw,ze,t*.6,m);seg(hw,-hd,hw,ze,t*.6,m);seg(-hw,z,hw,z,t,m);seg(-hw-tk,z+tk,-hw+tk,z-tk,t,m);seg(hw-tk,z+tk,hw+tk,z-tk,t,m);
+    lab(o.ta,0,z,o.w);if(!api.ro())hit(-hw,z,hw,z,'a');}
+   if(o.sb){const off=o.b??o.def,x=-hw-off,sg=off>=0?1:-1,xe=x-sg*tk;
+    seg(-hw,-hd,xe,-hd,t*.6,m);seg(-hw,hd,xe,hd,t*.6,m);seg(x,-hd,x,hd,t,m);seg(x-tk,-hd+tk,x+tk,-hd-tk,t,m);seg(x-tk,hd+tk,x+tk,hd-tk,t,m);
+    lab(o.tb,x,0,o.d);if(!api.ro())hit(x,-hd,x,hd,'b');}}}
  function preset(p){const F=fieldNow,cx=F.cx,cz=F.cz,R=Math.max(F.w,F.d)*1.05;
   if(p==='top'){ctr.target.set(cx,0,cz);cam.position.set(cx,R*1.45,cz+.01);}
   else if(p==='eye'){ctr.target.set(cx,1.7,cz);cam.position.set(cx-F.w*.1,1.7,cz+F.d/2+4);}
@@ -250,8 +268,9 @@ export function createViewer(){
  let drag=null,down=null;
  el.addEventListener('pointerdown',e=>{
   down={x:e.clientX,y:e.clientY,b:e.button};if(e.button!==0||!api)return;
-  const w=ground(e);if(!w)return;const hs=ray.intersectObjects(handles(),false);
-  if(hs.length&&!api.ro()){const h=hs[0].object;
+  const w=ground(e);if(!w)return;const hs=ray.intersectObjects(handles(),false),dh=hs.length?[]:ray.intersectObjects(dimHits,false);
+  if(dh.length&&!api.ro()){const u=dh[0].object.userData.dim;drag={m:'dim',...u,pre:api.dimStart(),moved:false};}
+  else if(hs.length&&!api.ro()){const h=hs[0].object;
    if(h.userData.h==='ring'){const c=api.centre();drag={m:'ring',c,a0:Math.atan2(w[1]-c[1],w[0]-c[0]),ids:api.dragSet(),a:0};}
    else{const id=api.sel()[0];drag={m:'walk',id,b:api.walkStart(id,h.userData.h==='wext'?'ext':'pt',h.userData.i)};}
   }else{const g=pickItem();if(!g)return;const wasSel=api.sel().includes(g.userData.id),pnl=wasSel&&lastPanel&&lastPanel.id===g.userData.id?lastPanel:null;api.pick(g.userData.id,e.shiftKey||e.ctrlKey||e.metaKey);if(api.ro()){e.stopImmediatePropagation();return;}
@@ -259,8 +278,10 @@ export function createViewer(){
   drag.base=new Map((drag.ids||[]).map(id=>{const g=groups.get(id);return[id,g?[g.position.x,g.position.z,g.rotation.y]:null];}));
   e.stopImmediatePropagation();e.preventDefault();ctr.enabled=false;try{el.setPointerCapture(e.pointerId);}catch(er){}},{capture:true});
  el.addEventListener('pointermove',e=>{
-  if(!drag){if(api&&!e.buttons){setRay(e);el.style.cursor=ray.intersectObjects(handles(),false).length?'grab':'';}return;}
+  if(!drag){if(api&&!e.buttons){setRay(e);el.style.cursor=ray.intersectObjects(handles(),false).length?'grab':ray.intersectObjects(dimHits,false).length?'move':'';}return;}
   const w=ground(e);if(!w)return;
+  if(drag.m==='dim'){if(!drag.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<3)return;drag.moved=true;api.dimMove(drag.ot,drag.oid,drag.which,w);showDims();return;}
+  if(drag.m==='move'||drag.m==='ring')dimG.visible=false;
   if(drag.m==='move'){let dx=w[0]-drag.w0[0],dz=w[1]-drag.w0[1];if(!drag.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<4)return;drag.moved=true;[dx,dz]=api.snapD(dx,dz,e.altKey);drag.d=[dx,dz];
    for(const[id,b]of drag.base){const g=groups.get(id);if(g&&b)g.position.set(b[0]+dx,g.position.y,b[1]+dz);}selG.position.set(dx,0,dz);}
   else if(drag.m==='ring'){let a=(Math.atan2(w[1]-drag.c[1],w[0]-drag.c[0])-drag.a0)/DEG;a=e.shiftKey?Math.round(a/15)*15:Math.round(a);drag.a=a;const r=a*DEG,co=Math.cos(r),si=Math.sin(r),c=drag.c;
@@ -271,8 +292,9 @@ export function createViewer(){
    walkH.forEach(h=>h.visible=false);}});
  function up(e){
   if(drag){const d=drag;drag=null;ctr.enabled=true;try{el.releasePointerCapture(e.pointerId);}catch(er){}selG.position.set(0,0,0);
-   if(d.tmp){disposeG(d.tmp);scene.remove(d.tmp);}
-   if(d.m==='move'&&d.moved&&d.d)api.moveEnd(d.d[0],d.d[1]);
+   if(d.tmp){disposeG(d.tmp);scene.remove(d.tmp);}dimG.visible=true;
+   if(d.m==='dim'){if(d.moved)api.dimEnd(d.pre);}
+   else if(d.m==='move'&&d.moved&&d.d)api.moveEnd(d.d[0],d.d[1]);
    else if(d.m==='move'&&!d.moved&&d.pnl)api.toggleDoor(d.pnl.id,d.pnl.k);
    else if(d.m==='ring'&&d.a)api.rotEnd(d.a);
    else if(d.m==='walk')api.walkEnd(d.b);
@@ -282,7 +304,7 @@ export function createViewer(){
  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
 
  return{
-  build(st,ex){build(st,ex);},setGround,mount,unmount,preset,showSel,
+  build(st,ex){build(st,ex);},setGround,mount,unmount,preset,showSel,showDims,
   setApi(a){api=a;},
   toggleLabels(){labels=!labels;setLabels();return labels;},
   toggleRoofs(){roofs=!roofs;setRoofs();return !roofs;},
