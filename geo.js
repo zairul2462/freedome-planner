@@ -179,11 +179,15 @@ $('panoX').onclick=closePano;$('panoPrev').onclick=()=>stepPano(-1);$('panoNext'
 document.addEventListener('keydown',e=>{if($('pano').hidden)return;if(e.key==='Escape')closePano();else if(e.key==='ArrowLeft')stepPano(-1);else if(e.key==='ArrowRight')stepPano(1);});
 function pins3D(){const S=st.s360;if(!S||S.on===0||!st.geo)return[];return S.pts.map(p=>{const[x,y]=ll2f(p.lat,p.lng);return{x,y,t:p.t};});}
 /* 3D ground made from the map (cached until the map or the field changes) */
-let groundKey='',groundJob=null;
+let groundKey='',groundJob=0;
+/* the 3D map ground: a sharp piece under the plan, then wider, softer pieces out to ~3 km so the map runs to the horizon */
 async function ground3D(vw){
  if(!mapOn()){if(groundKey){groundKey='';vw.setGround(null);}return;}
- const A=workArea(),G=st.geo,m=Math.max(60,Math.max(A.x1-A.x0,A.y1-A.y0)*.6),q=v=>Math.round(v/20)*20,reg={x0:q(A.x0-m),y0:q(A.y0-m),x1:q(A.x1+m),y1:q(A.y1+m)},key=[G.lat,G.lng,G.ax,G.ay,G.rot,G.op,reg.x0,reg.y0,reg.x1,reg.y1].join('|');
- if(key===groundKey)return;groundKey=key;
- const W=reg.x1-reg.x0,H=reg.y1-reg.y0,ppm=Math.min(3.3,4096/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*ppm);c.height=Math.round(H*ppm);
- const ctx=c.getContext('2d');ctx.fillStyle='#6f8a5a';ctx.fillRect(0,0,c.width,c.height);
- const job=groundJob=mapToCanvas(ctx,reg,ppm);await job;if(groundJob!==job||groundKey!==key)return;vw.setGround(c,reg);}
+ const A=workArea(),G=st.geo,q=v=>Math.round(v/20)*20,sz=Math.max(A.x1-A.x0,A.y1-A.y0);
+ const L=[{m:Math.max(60,sz*.6),px:4096,cap:3.3},{m:Math.max(450,sz*2),px:2048,cap:1.2},{m:3000,px:2048,cap:.4}];
+ const regs=L.map(l=>({x0:q(A.x0-l.m),y0:q(A.y0-l.m),x1:q(A.x1+l.m),y1:q(A.y1+l.m)}));
+ const key=[G.lat,G.lng,G.ax,G.ay,G.rot,G.op,regs[0].x0,regs[0].y0,regs[0].x1,regs[0].y1].join('|');
+ if(key===groundKey)return;groundKey=key;const job=++groundJob;
+ for(let i=0;i<L.length;i++){const reg=regs[i],W=reg.x1-reg.x0,H=reg.y1-reg.y0,ppm=Math.min(L[i].cap,L[i].px/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*ppm);c.height=Math.round(H*ppm);
+  const ctx=c.getContext('2d');ctx.fillStyle='#6f8a5a';ctx.fillRect(0,0,c.width,c.height);
+  await mapToCanvas(ctx,reg,ppm);if(groundJob!==job||groundKey!==key)return;vw.setGround(c,reg,i);}}

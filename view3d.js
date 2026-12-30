@@ -99,12 +99,12 @@ export function createViewer(){
  const el=renderer.domElement;el.style.cssText='display:block;width:100%;height:100%;touch-action:none';
  const scene=new THREE.Scene();scene.background=new THREE.Color('#c4d8ec');scene.fog=new THREE.Fog('#c4d8ec',400,1400);
  const cam=new THREE.PerspectiveCamera(45,1,.1,4000);
- const ctr=new OrbitControls(cam,el);ctr.enableDamping=true;ctr.dampingFactor=.12;ctr.maxPolarAngle=Math.PI*.495;ctr.screenSpacePanning=false;
+ const ctr=new OrbitControls(cam,el);ctr.enableDamping=true;ctr.dampingFactor=.12;ctr.maxPolarAngle=Math.PI*.495;ctr.screenSpacePanning=false;ctr.maxDistance=2200;ctr.minDistance=2;
  ctr.mouseButtons={LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.ROTATE,RIGHT:THREE.MOUSE.PAN};
  scene.add(new THREE.HemisphereLight('#ffffff','#5a6b45',1.15));
  const sun=new THREE.DirectionalLight('#fff6e8',2.1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;scene.add(sun,sun.target);
  const root=new THREE.Group(),pinG=new THREE.Group(),groundG=new THREE.Group(),selG=new THREE.Group();scene.add(root,pinG,groundG,selG);
- let host=null,obs=null,running=false,labels=true,lastKey='',raf=0,api=null;
+ let host=null,obs=null,running=false,labels=true,lastKey='',raf=0,api=null,outerM=null;
  const groups=new Map();
 
  function mount(h){if(host!==h){h.appendChild(el);host=h;if(obs)obs.disconnect();obs=new ResizeObserver(resize);obs.observe(h);}resize();if(!running){running=true;loop();}}
@@ -118,7 +118,7 @@ export function createViewer(){
  function build(st,ex={}){
   disposeG(root);disposeG(pinG);groups.clear();
   const Ar=ex.area||{x0:0,y0:0,x1:st.field.w,y1:st.field.d},F={w:Math.max(Ar.x1-Ar.x0,10),d:Math.max(Ar.y1-Ar.y0,10)},cx=(Ar.x0+Ar.x1)/2,cz=(Ar.y0+Ar.y1)/2;
-  const outer=new THREE.Mesh(new THREE.PlaneGeometry(F.w+600,F.d+600),new THREE.MeshStandardMaterial({color:'#7d9a62',roughness:1}));outer.rotation.x=-Math.PI/2;outer.position.set(cx,-.02,cz);outer.receiveShadow=true;outer.userData.ground=1;root.add(outer);
+  const outer=new THREE.Mesh(new THREE.PlaneGeometry(F.w+600,F.d+600),new THREE.MeshStandardMaterial({color:'#7d9a62',roughness:1}));outer.rotation.x=-Math.PI/2;outer.position.set(cx,-.02,cz);outer.receiveShadow=true;outer.userData.ground=1;root.add(outer);outerM=outer;syncOuter();
   if(st.under&&st.under.src){const U=st.under,h=U.w/U.ar,tx=new THREE.TextureLoader().load(U.src);tx.colorSpace=THREE.SRGBColorSpace;
    const m=new THREE.Mesh(new THREE.PlaneGeometry(U.w,h),new THREE.MeshStandardMaterial({map:tx,transparent:true,opacity:Math.min(1,U.op+.2),roughness:1,depthWrite:false}));m.rotation.x=-Math.PI/2;m.rotation.z=-(U.rot||0)*DEG;m.position.set(U.x+U.w/2,-.01,U.y+h/2);m.receiveShadow=true;m.userData.ground=1;root.add(m);}
   for(const it of st.items){const g=itemMesh(it);root.add(g);groups.set(it.id,g);}
@@ -133,11 +133,14 @@ export function createViewer(){
   else if(p==='eye'){ctr.target.set(cx,1.7,cz);cam.position.set(cx-F.w*.1,1.7,cz+F.d/2+4);}
   else{ctr.target.set(cx,0,cz+F.d*.05);cam.position.set(cx-R*.28,R*.42,cz+R*.62);}
   cam.updateProjectionMatrix();ctr.update();}
- function setGround(canvas,reg){
-  disposeG(groundG);if(!canvas)return;
+ function setGround(canvas,reg,level=0){
+  if(!canvas){disposeG(groundG);syncOuter();return;}
+  for(const o of[...groundG.children])if(o.userData.level===level){disposeG(o);groundG.remove(o);}
   const tx=new THREE.CanvasTexture(canvas);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;
   const w=reg.x1-reg.x0,h=reg.y1-reg.y0,m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:tx,roughness:1}));
-  m.rotation.x=-Math.PI/2;m.position.set((reg.x0+reg.x1)/2,0,(reg.y0+reg.y1)/2);m.receiveShadow=true;m.userData.ground=1;groundG.add(m);}
+  m.rotation.x=-Math.PI/2;m.position.set((reg.x0+reg.x1)/2,-level*.06,(reg.y0+reg.y1)/2);m.receiveShadow=level===0;m.userData.ground=1;m.userData.level=level;m.renderOrder=-level;
+  if(level){m.material.polygonOffset=true;m.material.polygonOffsetFactor=level*2;m.material.polygonOffsetUnits=level*4;}groundG.add(m);syncOuter();}
+ function syncOuter(){const has=groundG.children.length>0;if(outerM)outerM.visible=!has;scene.fog.far=has?3200:1400;}
 
  /* ---------- selection: outline boxes, turn ring, walkway handles ---------- */
  const CY='#22d3ee',hMat=new THREE.MeshBasicMaterial({color:'#ffffff',depthTest:false}),aMat=new THREE.MeshBasicMaterial({color:'#ff9a3d',depthTest:false}),ringMat=new THREE.MeshBasicMaterial({color:CY,transparent:true,opacity:.85,side:THREE.DoubleSide,depthTest:false});
