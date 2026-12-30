@@ -70,9 +70,9 @@ const SWATCH=['#f2edff','#ffd6ec','#ffe7b0','#22d3ee','#7df3ff','#a855f7','#c026
 /* solid things are checked for overlaps; flat marks are not */
 function isSolid(d){return !['mark','path','park','label','pin','walk'].includes(d.kind);}
 /* marquee options and its wall panels (one panel = pole to pole, usually 5 m) */
-function mqOpt(it){const d=CATALOG[it.t]||{};return{plat:it.plat??d.plat??0,sw:it.sw??d.sw??0,bay:it.bay||d.bay||5,dr:it.dr||[]};}
+function mqOpt(it){const d=CATALOG[it.t]||{};return{plat:it.plat??d.plat??0,sw:it.sw??d.sw??0,bay:it.bay||d.bay||5,dr:it.dr||[],op:it.op||[]};}
 function mqPanels(it){const o=mqOpt(it),hw=it.w/2,hd=it.d/2,out=[];
- const side=(k,L,f)=>{const n=Math.max(1,Math.round(L/o.bay)),s=L/n;for(let i=0;i<n;i++)out.push({k:k+i,a:f(i*s-L/2),b:f((i+1)*s-L/2),door:o.dr.includes(k+i)});};
+ const side=(k,L,f)=>{const n=Math.max(1,Math.round(L/o.bay)),s=L/n;for(let i=0;i<n;i++)out.push({k:k+i,a:f(i*s-L/2),b:f((i+1)*s-L/2),door:o.dr.includes(k+i),open:o.op.includes(k+i)&&!o.dr.includes(k+i)});};
  side('t',it.w,x=>[x,-hd]);side('b',it.w,x=>[x,hd]);side('l',it.d,y=>[-hw,y]);side('r',it.d,y=>[hw,y]);return out;}
 /* suggested layouts: items in metres from the layout's top-left corner (x0,y0 = item top-left) */
 const LAYOUTS={exst:{w:75,d:20,items:(()=>{const L=[],A=(t,n,x0,y0,w,d,o={})=>L.push({t,n,x:x0+w/2,y:y0+d/2,w,d,rot:0,...o});

@@ -45,9 +45,9 @@ function itemMesh(it,opt={}){
  switch(k){
   case 'marquee':{const pm=mat('#d9d9e2',{metalness:.4,roughness:.5}),mo=window.mqOpt?window.mqOpt(it):{plat:0,sw:0,bay:5},pl=mo.plat||0;posts(g,hw,hd,H,mo.bay,pm);
    if(pl>0){g.add(box(it.w,pl-.03,it.d,mat('#7a6650'),0,0,0),box(it.w,.03,it.d,mat('#c8a97e'),0,pl-.03,0));}
-   if(mo.sw){const wm=new THREE.MeshStandardMaterial({color:'#f6f6fa',transparent:true,opacity:opt.icon?.95:.88,side:THREE.DoubleSide,roughness:.9}),dm=new THREE.MeshBasicMaterial({color:'#ff9a3d',transparent:true,opacity:.12,side:THREE.DoubleSide,depthWrite:false});
+   if(mo.sw){const wm=new THREE.MeshStandardMaterial({color:'#f6f6fa',transparent:true,opacity:opt.icon?.95:.88,side:THREE.DoubleSide,roughness:.9}),dm=new THREE.MeshBasicMaterial({color:'#ff9a3d',transparent:true,opacity:.12,side:THREE.DoubleSide,depthWrite:false}),om=new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:opt.icon?0:.035,side:THREE.DoubleSide,depthWrite:false});
     for(const q of window.mqPanels(it)){const L=Math.hypot(q.b[0]-q.a[0],q.b[1]-q.a[1]),cx=(q.a[0]+q.b[0])/2,cz=(q.a[1]+q.b[1])/2,ang=-Math.atan2(q.b[1]-q.a[1],q.b[0]-q.a[0]),wh=H-.35-pl;
-     const m=new THREE.Mesh(new THREE.BoxGeometry(L-.06,wh,q.door?.01:.03),q.door?dm:wm);m.position.set(cx,pl+wh/2,cz);m.rotation.y=ang;m.castShadow=!q.door;m.receiveShadow=true;m.userData.panel=q.k;g.add(m);
+     const m=new THREE.Mesh(new THREE.BoxGeometry(L-.06,wh,q.door||q.open?.01:.03),q.open?om:q.door?dm:wm);m.position.set(cx,pl+wh/2,cz);m.rotation.y=ang;m.castShadow=!q.door&&!q.open;m.receiveShadow=true;m.userData.panel=q.k;g.add(m);
      if(q.door){const fm2=mat('#ff9a3d');for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.06,wh,.06),fm2);p.position.set(cx+Math.cos(-ang)*s*(L/2-.25),pl+wh/2,cz+Math.sin(-ang)*s*(L/2-.25));g.add(p);}}}}
    const span=Math.min(it.w,it.d),R=H+span*.22,rm=new THREE.MeshStandardMaterial({color:new THREE.Color(c),side:THREE.DoubleSide,transparent:true,opacity:opt.icon?.85:.62,roughness:.9,depthWrite:false});
    const roof=it.w>=it.d?gable(hw,hd,H,R,rm):gable(hd,hw,H,R,rm);if(it.w<it.d)roof.rotation.y=Math.PI/2;roof.castShadow=true;roof.userData.roof=1;g.add(roof);
