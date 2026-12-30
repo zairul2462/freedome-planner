@@ -40,6 +40,10 @@ function toW(it,lx,ly){const r=it.rot*deg,c=Math.cos(r),s=Math.sin(r);return[it.
 function toL(it,wx,wy){const r=it.rot*deg,c=Math.cos(r),s=Math.sin(r),dx=wx-it.x,dy=wy-it.y;return[dx*c+dy*s,-dx*s+dy*c];}
 function corners(it){const hw=it.w/2,hd=it.d/2;return[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(p=>toW(it,p[0],p[1]));}
 function aabb(it){const b={x0:1e9,y0:1e9,x1:-1e9,y1:-1e9};for(const[x,y]of corners(it)){b.x0=Math.min(b.x0,x);b.y0=Math.min(b.y0,y);b.x1=Math.max(b.x1,x);b.y1=Math.max(b.y1,y);}return b;}
+/* snapping frame: items turned the same way snap along their own sides, not the world grid */
+const th90=r=>{let a=((r%90)+90)%90;return a>45?a-90:a;};
+function rotXY(x,y,a){const c=Math.cos(a*deg),n=Math.sin(a*deg);return[x*c-y*n,x*n+y*c];}
+function fbox(it,a){if(!a)return aabb(it);const b={x0:1e9,y0:1e9,x1:-1e9,y1:-1e9};for(const[x,y]of corners(it)){const[u,v]=rotXY(x,y,-a);b.x0=Math.min(b.x0,u);b.y0=Math.min(b.y0,v);b.x1=Math.max(b.x1,u);b.y1=Math.max(b.y1,v);}return b;}
 function unionBox(bs){const b={x0:1e9,y0:1e9,x1:-1e9,y1:-1e9};for(const a of bs){b.x0=Math.min(b.x0,a.x0);b.y0=Math.min(b.y0,a.y0);b.x1=Math.max(b.x1,a.x1);b.y1=Math.max(b.y1,a.y1);}return b;}
 function inside(it,x,y){const[l,m]=toL(it,x,y);return Math.abs(l)<=it.w/2+1e-6&&Math.abs(m)<=it.d/2+1e-6;}
 function hostAt(x,y,ex){let best=null;for(const h of st.items){if(!isHost(h)||h===ex)continue;if(inside(h,x,y)&&(!best||h.w*h.d<best.w*best.d))best=h;}return best;}
@@ -378,7 +382,8 @@ svg.addEventListener('pointerdown',e=>{
   if(ro)return;
   const movers=topMovers(selItems()),recs=[];const seen=new Set();
   for(const m of movers){if(!seen.has(m.id)){seen.add(m.id);recs.push({it:m,x:m.x,y:m.y});}if(isHost(m))for(const k of kids(m))if(!seen.has(k.id)){seen.add(k.id);recs.push({it:k,x:k.x,y:k.y});}}
-  drag={m:'move',w0:w,movers,recs,box0:unionBox(movers.map(aabb)),pre:snap(),changed:false};return;}
+  const th=movers.length&&movers.every(m=>Math.abs(th90(m.rot-movers[0].rot))<.5)?th90(movers[0].rot):0;
+  drag={m:'move',w0:w,movers,recs,th,box0:unionBox(movers.map(m=>fbox(m,th))),pre:snap(),changed:false};return;}
  if(!ro&&un){const U=st.under;drag={m:'under',w0:w,u0:[U.x,U.y],pre:snap()};return;}
  if((e.shiftKey||multiOn)&&!ro){drag={m:'box',a:w,b:w,base:new Set(sel)};return;}
  drag={m:'pan',c0:[e.clientX,e.clientY],cam0:{x:cam.x,y:cam.y},click:true};
@@ -397,15 +402,16 @@ svg.addEventListener('pointermove',e=>{
   case 'vrot':{let a=drag.r0+(e.clientX-drag.x0)*.4;if(e.shiftKey)a=Math.round(a/15)*15;turnView(a,true);return;}
   case 'box':drag.b=w;render();return;
   case 'move':{let dx=w[0]-drag.w0[0],dy=w[1]-drag.w0[1];if(!drag.changed&&Math.hypot(dx,dy)*cam.s<3)return;mark();
-   const b0=drag.box0;
+   const b0=drag.box0,th=drag.th||0;if(th)[dx,dy]=rotXY(dx,dy,-th);
    if(!alt){if(snapOn){const g=snapStep();dx=Math.round((b0.x0+dx)/g)*g-b0.x0;dy=Math.round((b0.y0+dy)/g)*g-b0.y0;}
     const thr=8/cam.s,mv=new Set(drag.recs.map(r=>r.it.id));let bx=null,by=null;
     const nb={x0:b0.x0+dx,x1:b0.x1+dx,y0:b0.y0+dy,y1:b0.y1+dy},F=st.field;
-    const cands=st.items.filter(i=>!mv.has(i.id)).map(aabb);
+    const cands=st.items.filter(i=>!mv.has(i.id)&&(!th||Math.abs(th90(i.rot-th))<.5)).map(i=>fbox(i,th));
     for(const o of cands){const nearY=o.y1>nb.y0-4&&o.y0<nb.y1+4,nearX=o.x1>nb.x0-4&&o.x0<nb.x1+4;
      if(nearY)for(const a of[nb.x0,nb.x1])for(const v of[o.x0,o.x1]){const df=v-a;if(Math.abs(df)<thr&&(bx===null||Math.abs(df)<Math.abs(bx)))bx=df;}
      if(nearX)for(const a of[nb.y0,nb.y1])for(const v of[o.y0,o.y1]){const df=v-a;if(Math.abs(df)<thr&&(by===null||Math.abs(df)<Math.abs(by)))by=df;}}
     if(bx!==null)dx+=bx;if(by!==null)dy+=by;}
+   if(th)[dx,dy]=rotXY(dx,dy,th);
    for(const r of drag.recs){r.it.x=r.x+dx;r.it.y=r.y+dy;}render();return;}
   case 'size':{mark();const it=drag.it,r=it.rot*deg,vx=w[0]-drag.A[0],vy=w[1]-drag.A[1];let lx=vx*Math.cos(r)+vy*Math.sin(r),ly=-vx*Math.sin(r)+vy*Math.cos(r);
    const g=alt||!snapOn?.01:snapStep();it.w=Math.max(.2,Math.round(lx/g)*g);it.d=Math.max(.1,Math.round(ly/g)*g);if(K(it)==='round')it.d=it.w;
@@ -607,7 +613,7 @@ function renderCount(){
 
 /* ================= 3D ================= */
 let V=null,v3T=null;
-async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261230d');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
+async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261230e');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
 function build3D(){if(!V)return;V.build(st,{pins:pins3D(),map:mapOn(),area:workArea(),key:pid});ground3D(V);}
 const api3D={
  ro:()=>RO(),sel:()=>[...sel].filter(id=>byId(id)),
