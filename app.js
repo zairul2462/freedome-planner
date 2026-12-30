@@ -101,6 +101,11 @@ function drawItem(it,px,bad){
   case 'chairs':{const n=Math.max(1,Math.floor(it.w/.5)),cw=it.w/n;s+=R('#000',0,'none',0);for(let i=0;i<n;i++)s+=`<rect x="${fm(-hw+i*cw+cw*.1)}" y="${fm(-hd)}" width="${fm(cw*.8)}" height="${fm(it.d)}" rx="${fm(cw*.15)}" fill="${c}"/>`;break;}
   case 'stage':s+=R(c,.62,c,fm(px*2));break;
   case 'screen':s+=R('#0b0b14',1,c,fm(Math.max(px*2,.05)));break;
+  case 'vehicle':{const vt=d.vt||'bus';s+=`<rect x="${fm(-hw)}" y="${fm(-hd)}" width="${fm(it.w)}" height="${fm(it.d)}" rx="${fm(Math.min(.35,hw*.3))}" fill="${c}" fill-opacity=".92" stroke="#222" stroke-width="${sw}"/><rect x="${fm(-hw+.15)}" y="${fm(-hd+.15)}" width="${fm(it.w-.3)}" height="${fm(.7)}" rx=".1" fill="#1d2430"/>`;
+   if(vt==='bus'||vt==='dd')for(let z=-hd+1.4;z<hd-.6;z+=1.4)s+=`<path d="M${fm(-hw+.25)} ${fm(z)}h${fm(it.w-.5)}" stroke="#1d2430" stroke-opacity=".5" stroke-width=".08"/>`;
+   if(vt==='clinic'){const a=Math.min(hw*.7,1);s+=`<path d="M${fm(-a/3)} ${fm(-a)}h${fm(a*2/3)}v${fm(a*2/3)}h${fm(a*2/3)}v${fm(a*2/3)}h${fm(-a*2/3)}v${fm(a*2/3)}h${fm(-a*2/3)}v${fm(-a*2/3)}h${fm(-a*2/3)}v${fm(-a*2/3)}h${fm(a*2/3)}z" fill="#e11d2e"/>`;}
+   if(vt==='kitchen')s+=`<rect x="${fm(hw)}" y="${fm(-hd+1.2)}" width="1.5" height="${fm(Math.max(1,it.d-2.4))}" fill="#ff9a3d" fill-opacity=".25" stroke="#ff9a3d" stroke-width="${sw}" ${dash}/>`;
+   break;}
   case 'truck':s+=R(c,.85,'#fff')+`<rect x="${fm(-hw)}" y="${fm(-hd)}" width="${fm(it.w)}" height="${fm(Math.min(1.4,it.d/3))}" fill="#000" fill-opacity=".3"/>`;break;
   case 'mark':s+=R(c,.22,c,fm(px*1.8),dash);break;
   case 'park':s+=R('url(#hatch)',1,c,fm(px*1.6))+R(c,.1,'none',0);break;

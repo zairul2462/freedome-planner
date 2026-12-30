@@ -70,6 +70,19 @@ function itemMesh(it,opt={}){
   case 'chairs':{const n=Math.max(1,Math.floor(it.w/.5)),cw=it.w/n,m=mat(c);for(let i=0;i<n;i++){const x=-hw+cw*(i+.5);g.add(box(cw*.8,.06,it.d*.8,m,x,.42,0),box(cw*.8,.45,.05,m,x,.45,-hd+.05));}break;}
   case 'stage':g.add(box(it.w,H,it.d,mat('#2a1a40')),box(it.w,.03,it.d,mat(c),0,H,0));L(name,H+2,1.4);break;
   case 'screen':g.add(box(.2,1,.2,mat('#333'),-hw+.3,0,0),box(.2,1,.2,mat('#333'),hw-.3,0,0),box(it.w,Math.max(.5,H-1),it.d,mat('#0b0b14',{emissive:new THREE.Color(c),emissiveIntensity:.35}),0,1,0));break;
+  case 'vehicle':{const vt=d.vt||'bus',body=mat(c),dark=mat('#1d2430'),cl=.35,bh=H-cl;
+   g.add(box(it.w,bh,it.d,body,0,cl,0),box(it.w*.92,bh*.42,.04,dark,0,cl+bh*(vt==='dd'?.08:.42),-hd-.01));
+   const strip=(y,h,z0,len)=>g.add(box(it.w+.02,h,len,dark,0,y,z0));
+   if(vt==='bus')strip(cl+bh*.5,bh*.32,.3,it.d-1.6);
+   else if(vt==='dd'){strip(cl+bh*.22,bh*.2,.3,it.d-1.6);strip(cl+bh*.66,bh*.2,0,it.d-.6);g.add(box(it.w*.92,bh*.2,.04,dark,0,cl+bh*.66,-hd-.01));}
+   else strip(cl+bh*.5,bh*.3,-hd+.8,1.2);
+   const wz=it.d>8?[-hd+1.6,hd-2.6,hd-1.4]:[-hd+1.1,hd-1.1];for(const z of wz)for(const x of[-hw+.1,hw-.1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.3,16),mat('#111'));w.rotation.z=Math.PI/2;w.position.set(x,.5,z);w.castShadow=true;g.add(w);}
+   if(vt==='clinic'){const rm=mat('#e11d2e'),cy=cl+bh*.58;for(const sx of[-1,1]){g.add(box(.03,.42,1.3,rm,sx*(hw+.015),cy-.21,.6),box(.03,1.3,.42,rm,sx*(hw+.015),cy-.65,.6));}
+    g.add(box(it.w+.02,.25,it.d,mat('#e11d2e'),0,cl+bh*.18,0));g.add(box(.04,bh*.75,.9,mat('#cfd6e0'),hw+.01,cl,-hd*.35));g.add(box(.6,.2,.9,mat('#888'),hw+.3,0,-hd*.35));}
+   if(vt==='kitchen'){const hz=Math.max(1,it.d-2.4);g.add(box(.04,bh*.38,hz,dark,hw+.01,cl+bh*.38,0),box(.5,.05,hz,mat('#cfd6e0'),hw+.25,cl+bh*.36,0));
+    const aw=new THREE.Mesh(new THREE.PlaneGeometry(1.6,hz),mat('#fff3c4',{side:THREE.DoubleSide}));aw.rotation.x=-Math.PI/2;aw.position.x=.8;const ag=new THREE.Group();ag.add(aw);ag.position.set(hw,cl+bh*.82,0);ag.rotation.z=-.25;g.add(ag);}
+   if(vt==='bus'||vt==='dd')g.add(box(.04,bh*.7,.9,mat('#2d3a4a'),hw+.01,cl,-hd+1.2));
+   L(name,H+1.2,.8);break;}
   case 'truck':{const cab=Math.min(1.4,it.d/3);g.add(box(it.w,H,it.d-cab,mat(c),0,.3,cab/2),box(it.w,H*.75,cab,mat('#2d2d38'),0,.3,-hd+cab/2),cyl(.35,.3,mat('#111'),-hw+.2,0,hd-.8),cyl(.35,.3,mat('#111'),hw-.2,0,hd-.8));L(name,H+1.4,.7);break;}
   case 'mark':case 'path':g.add(flat(it.w,it.d,c,k==='path'?.6:(opt.icon?.7:.4)),edge(it.w,it.d,c));if(k==='mark')L(name,.8,Math.max(.6,Math.min(1.6,Math.min(it.w,it.d)*.18)),'#fff');break;
   case 'park':{g.add(flat(it.w,it.d,'#59606f',.75),edge(it.w,it.d,'#ffffff'));const n=Math.floor(it.w/2.5),m=new THREE.LineBasicMaterial({color:'#ffffff'});for(let i=1;i<n;i++){const x=-hw+i*it.w/n;for(const z0 of[-hd,0]){const gg=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,.05,z0),new THREE.Vector3(x,.05,z0+Math.min(5,it.d/2))]);g.add(new THREE.Line(gg,m));}}L(name,1,1.4);break;}
