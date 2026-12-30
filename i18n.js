@@ -30,7 +30,7 @@ bm:{
  confirmNew:'Mula pelan baru? Pelan ini kekal dalam "Pelan saya".',confirmDel:'Padam {n} barang?',
  remoteNew:'Pelan dikemas kini oleh orang lain, versi terbaru dimuatkan',
  v3top:'Atas',v3angle:'Sudut',v3eye:'Paras mata',v3labels:'Label',v3back:'Kembali ke 2D',
- total:'Jumlah',free:'kosong',none:'Tiada',h3d:'Tinggi 3D',ruler:'Ukur',map:'Peta',addTitle:'TAMBAH BARANG'
+ total:'Jumlah',free:'kosong',none:'Tiada',h3d:'Tinggi 3D',ruler:'Ukur',area:'Luas',map:'Peta',addTitle:'TAMBAH BARANG'
 },
 en:{
  app:'EVENT PLANNER',untitled:'New plan',
@@ -61,7 +61,7 @@ en:{
  confirmNew:'Start a new plan? This plan stays in "My plans".',confirmDel:'Delete {n} items?',
  remoteNew:'Someone else updated the plan, the newest version is loaded',
  v3top:'Top',v3angle:'Angle',v3eye:'Eye level',v3labels:'Labels',v3back:'Back to 2D',
- total:'Total',free:'free',none:'None',h3d:'3D height',ruler:'Measure',map:'Map',addTitle:'ADD ITEMS'
+ total:'Total',free:'free',none:'None',h3d:'3D height',ruler:'Measure',area:'Area',map:'Map',addTitle:'ADD ITEMS'
 }};
 let LANG=localStorage.getItem('fp_lang')||'bm';
 let UNIT=localStorage.getItem('fp_unit')||'m';
