@@ -17,6 +17,8 @@ const unrot=(sx,sy)=>{const a=cam.r*Math.PI/180,c=Math.cos(a),s=Math.sin(a);retu
 let sel=new Set(),selG=null,inGroup=null,multiOn=false;
 let hist=[],redoS=[];
 let dimMode=localStorage.getItem('fp_dim')||'auto';
+/* "hide tent contents": things inside a tent are not drawn (2D, 3D, screenshot, export) so only the tents show */
+let hideIn=false;const shown=it=>!(hideIn&&it.p&&byId(it.p));
 let snapOn=localStorage.getItem('fp_snap')!=='0',snapView=false;
 /* the angle things snap to when "Snap to view" is on: items then sit straight on screen */
 const viewTh=()=>snapView?(((-cam.r)%360+540)%360-180):null;
@@ -178,7 +180,7 @@ function dimsSvg(sc){
 /* which size lines to show: sc = screen pixels per metre (3D passes a fixed value), defI/defG = default gap for items/groups in metres */
 function dimSpecs(sc,defI,defG){
  if(dimMode==='none')return[];const MIN=44,all=dimMode==='all';const g=[];
- const its=st.items.filter(it=>!['label','pin','walk'].includes(K(it))&&!(it.dim&&it.dim.on===0));
+ const its=st.items.filter(it=>shown(it)&&!['label','pin','walk'].includes(K(it))&&!(it.dim&&it.dim.on===0));
  const bx=new Map(its.map(it=>[it.id,aabb(it)]));
  const same=(a,b)=>Math.abs(a-b)<.02;
  for(const it of its){
@@ -248,7 +250,7 @@ function scene(sc,live,vb){
  {const R=vb||viewRect(),gx0=Math.floor(R.x0/(base*10))*base*10,gy0=Math.floor(R.y0/(base*10))*base*10,gw=R.x1-gx0,gh=R.y1-gy0,mp=mapOn()||(U&&U.src);
   g+=`<g pointer-events="none">`;if(base*sc>=6)g+=`<rect x="${fm(gx0)}" y="${fm(gy0)}" width="${fm(gw)}" height="${fm(gh)}" fill="url(#gm)"/>`;
   g+=`<rect x="${fm(gx0)}" y="${fm(gy0)}" width="${fm(gw)}" height="${fm(gh)}" fill="url(#gM)" opacity="${mp?.6:1}"/></g>`;}
- const bad=findBad(),ord=st.items.map((it,i)=>[layer(it),i,it]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ const bad=findBad(),ord=st.items.filter(shown).map((it,i)=>[layer(it),i,it]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
  for(const o of ord)g+=drawItem(o[2],px,bad.has(o[2].id));
  g+=dimsSvg(sc)+pinsSvg(px);
  if(live){g+=gapSvg(px)+selSvg(px)+toolSvg(px);
@@ -446,7 +448,7 @@ function endPtr(e){
  if(pinch){if(ptrs.size<2)pinch=null;drag=null;return;}
  if(!drag)return;const d=drag;drag=null;
  if(d.m==='pan'&&d.click){if(sel.size||selG){sel.clear();selG=null;inGroup=null;render();renderPanel();}return;}
- if(d.m==='box'){const B=vBounds([d.a,d.b]);sel=new Set(d.base);for(const it of st.items){const[u,v]=toV([it.x,it.y]);if(u>=B.x0&&u<=B.x1&&v>=B.y0&&v<=B.y1)sel.add(it.id);}selG=null;render();renderPanel();return;}
+ if(d.m==='box'){const B=vBounds([d.a,d.b]);sel=new Set(d.base);for(const it of st.items.filter(shown)){const[u,v]=toV([it.x,it.y]);if(u>=B.x0&&u<=B.x1&&v>=B.y0&&v<=B.y1)sel.add(it.id);}selG=null;render();renderPanel();return;}
  if(d.m==='dim'&&!d.changed){const ti=tapInfo,pv=ti&&ti.prev;if(pv&&pv.id===ti.id&&ti.t-pv.t<400){push();if(d.ot==='i'){const it=byId(d.oid);if(it)it.dim={...(it.dim||{}),on:0};}else{const g=st.groups.find(x=>x.id===d.oid);if(g)g.dim={...(g.dim||{}),on:0};}tapInfo=null;changed();}return;}
  if(d.m==='walk'){if(wEnd(d.b))changed();else render();return;}
  if(d.m==='tag'&&!d.changed){const ti=tapInfo,pv=ti&&ti.prev;if(d.it.tag&&pv&&pv.id===ti.id&&ti.t-pv.t<400){push();delete d.it.tag;tapInfo=null;changed();}return;}
@@ -628,8 +630,8 @@ function renderCount(){
 
 /* ================= 3D ================= */
 let V=null,v3T=null;
-async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261230k');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
-function build3D(){if(!V)return;V.build(st,{pins:pins3D(),map:mapOn(),area:workArea(),key:pid});ground3D(V);}
+async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261230l');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
+function build3D(){if(!V)return;V.build(hideIn?{...st,items:st.items.filter(shown)}:st,{pins:pins3D(),map:mapOn(),area:workArea(),key:pid});ground3D(V);}
 const api3D={
  ro:()=>RO(),sel:()=>[...sel].filter(id=>byId(id)),
  centre:()=>selCentre(topMovers(selItems())),
@@ -661,6 +663,9 @@ async function toggleMini(on){showMini=on;$('mini').hidden=!on;$('prevBtn').clas
 $('segView').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v);});
 $('prevBtn').onclick=()=>toggleMini(!showMini);$('miniX').onclick=()=>toggleMini(false);$('miniFull').onclick=()=>setView('3d');$('back2d').onclick=()=>setView('2d');
 document.querySelector('.v3bar').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b&&V)V.preset(b.dataset.p);});
+function syncHideIn(){document.querySelectorAll('.hiT').forEach(s=>s.textContent=t(hideIn?'showIn':'hideIn'));$('hideInBtn').classList.toggle('on',hideIn);$('hideIn3').classList.toggle('on',hideIn);}
+$('hideInBtn').onclick=$('hideIn3').onclick=()=>{hideIn=!hideIn;if(hideIn){for(const id of[...sel]){const it=byId(id);if(it&&!shown(it))sel.delete(id);}}syncHideIn();render();renderPanel();if(V)build3D();};
+syncHideIn();
 $('roofBtn').onclick=()=>{if(!V)return;const off=V.toggleRoofs();$('roofBtn').classList.toggle('on',off);$('roofBtn').textContent=off?(LANG==='en'?'Show roof':'Tunjuk bumbung'):t('v3roof');};
 $('lblBtn').onclick=()=>{if(!V)return;const on=V.toggleLabels();$('lblBtn').classList.toggle('on',on);};
 
@@ -668,7 +673,7 @@ $('lblBtn').onclick=()=>{if(!V)return;const on=V.toggleLabels();$('lblBtn').clas
 $('zIn').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(1.25,r.left+r.width/2,r.top+r.height/2);};
 $('zOut').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(.8,r.left+r.width/2,r.top+r.height/2);};
 $('zPct').onclick=fitField;$('compass').onclick=()=>turnView(0,true);$('vrL').onclick=()=>turnView(-15);$('vrR').onclick=()=>turnView(15);$('fitBtn').onclick=fitField;
-function syncTools(){$('snapBtn').classList.toggle('on',snapOn);$('dimMode').textContent=t({auto:'dimAuto',all:'dimAll',none:'dimNone'}[dimMode]);
+function syncTools(){syncHideIn();$('snapBtn').classList.toggle('on',snapOn);$('dimMode').textContent=t({auto:'dimAuto',all:'dimAll',none:'dimNone'}[dimMode]);
  document.querySelectorAll('#segUnit button').forEach(b=>b.classList.toggle('on',b.dataset.u===UNIT));
  document.querySelectorAll('#segLang button').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));
  document.querySelectorAll('#segView button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
