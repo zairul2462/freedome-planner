@@ -607,7 +607,7 @@ function renderCount(){
 
 /* ================= 3D ================= */
 let V=null,v3T=null;
-async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261230b');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
+async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261230c');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
 function build3D(){if(!V)return;V.build(st,{pins:pins3D(),map:mapOn(),area:workArea(),key:pid});ground3D(V);}
 const api3D={
  ro:()=>RO(),sel:()=>[...sel].filter(id=>byId(id)),

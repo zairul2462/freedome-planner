@@ -77,14 +77,14 @@ function mqPanels(it){const o=mqOpt(it),hw=it.w/2,hd=it.d/2,out=[];
 /* suggested layouts: items in metres from the layout's top-left corner (x0,y0 = item top-left) */
 const LAYOUTS={exst:{w:75,d:20,items:(()=>{const L=[],A=(t,n,x0,y0,w,d,o={})=>L.push({t,n,x:x0+w/2,y:y0+d/2,w,d,rot:0,...o});
  const blue='#1f8a96',red='#ef4b4b';
- A('mq20x30','TENT 1: EXHIBITION ZONE',0,0,21.3,20,{sw:1,plat:0,dr:['l1','l2','r1','r2'],host:1});
+ A('mq20x30','TENT 1: EXHIBITION ZONE',0,0,21.3,20,{sw:1,plat:.15,dr:['l1','l2','r1','r2'],host:1});
  A('sh3x3o','E-GAMES ZONE',.1,.1,6,6,{col:'#2b8fd6'});
  ['TBC','mbs','AKN'].forEach((n,i)=>A('sh3x3',n,6.2+i*3.05,.1,3,3,{col:blue}));
  A('sh3x3','BAHESS',15.3,.1,5.9,6,{col:red});A('sh3x3','MCMC',15.3,13.9,5.9,6,{col:red,rot:180});
  ['TBC','TBC','UMS','ZUS','ICU'].forEach((n,i)=>A('sh3x3',n,.1+i*3.05,16.9,3,3,{col:blue,rot:180}));
  A('mk3','SUKAN RAKYAT',3.6,8,8,4,{col:'#c9c3dd'});['Carrom','Chess','Dam','Congkak'].forEach((n,i)=>A('tbr',n,4.05+i*1.95,9.45,1.1,1.1,{}));
  A('path','WALKWAY / GAP',21.3,0,5,20,{});
- A('mq20x30','TENT 2: STAGE & CROWD ZONE',26.3,0,48.7,20,{sw:1,plat:0,dr:['l1','l2'],host:1});
+ A('mq20x30','TENT 2: STAGE & CROWD ZONE',26.3,0,48.7,20,{sw:1,plat:.15,dr:['l1','l2'],host:1});
  A('crowd','CROWD AREA (KERUSI)',27.3,2,22,16,{col:'#f4a6a6'});
  for(let i=0;i<15;i++)for(const yc of[5.85,14.15])L.push({t:'chr',n:'',x:28.6+i*1.4,y:yc,w:6.5,d:.5,rot:270});
  A('mk3','FIRESIDE / VIP',49.8,2,8,16,{col:'#f7b6b6'});
