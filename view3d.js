@@ -16,6 +16,49 @@ function textTex(txt,o={}){
  g.font=`800 ${f}px Inter,Segoe UI,Arial,sans-serif`;g.fillStyle=o.fg||'#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,c.width/2,h/2+f*.04);
  const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;return{tx,ar:c.width/c.height};}
 function sprite(par,txt,x,y,z,hgt,fg,bg){const{tx,ar}=textTex(txt,{fg,bg:bg||'rgba(7,4,15,.82)'});const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,transparent:true}));s.scale.set(hgt*ar,hgt,1);s.position.set(x,y,z);s.renderOrder=10;s.userData.lbl=1;par.add(s);return s;}
+/* ---------- cut-out people (flat pictures that turn to face the camera, like architects' scale figures) ---------- */
+const PPL_N=8,CW=128,CH=320;const faceMe=[];
+function pplAtlas(){if(mats.has('__ppl'))return mats.get('__ppl');
+ const c=document.createElement('canvas');c.width=CW*PPL_N;c.height=CH;const g=c.getContext('2d');
+ const F=[ // original flat figures: skin, hair, top, bottom, style
+  {sk:'#c68a5e',hr:'#1d1712',tp:'#3b82f6',bt:'#2d3346',st:'man'},
+  {sk:'#e0ac80',hr:'#ffffff',tp:'#ec4899',bt:'#ec4899',st:'kurung',tu:'#7c3aed'},
+  {sk:'#a86f48',hr:'#111',tp:'#f8fafc',bt:'#1f2937',st:'man'},
+  {sk:'#d9a07a',hr:'#3b2416',tp:'#22c55e',bt:'#3a5a8c',st:'kid'},
+  {sk:'#c68a5e',hr:'#111',tp:'#f59e0b',bt:'#334155',st:'cap',cp:'#dc2626'},
+  {sk:'#e8bb94',hr:'#5a3a22',tp:'#14b8a6',bt:'#0f172a',st:'woman',tu:'#0f766e'},
+  {sk:'#9a6240',hr:'#222',tp:'#6366f1',bt:'#3f3f46',st:'bag'},
+  {sk:'#deae86',hr:'#fff',tp:'#f43f5e',bt:'#f1e4d0',st:'kurung',tu:'#fde68a'}];
+ const OL='#22202a';g.lineJoin='round';g.lineCap='round';
+ const P=(pts,fill)=>{g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))g.lineTo(p[0],p[1]);g.closePath();g.fillStyle=fill;g.fill();g.lineWidth=3;g.strokeStyle=OL;g.stroke();};
+ const O=(x,y,rx,ry,fill)=>{g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fillStyle=fill;g.fill();g.lineWidth=3;g.strokeStyle=OL;g.stroke();};
+ F.forEach((p,i)=>{g.save();g.translate(i*CW+CW/2,0);const k=p.st==='kid'?.66:1;g.translate(0,CH-4);g.scale(k,k);g.translate(0,-(CH-8)); // feet at bottom
+  const T=24,hy=34; // head centre
+  if(p.st==='kurung'||p.st==='woman'){ // long dress or blouse
+   if(p.st==='kurung')P([[-20,60],[20,60],[34,300],[-34,300]],p.bt);
+   else{P([[-15,170],[-2,170],[-4,302],[-16,302]],p.bt);P([[2,170],[15,170],[16,302],[4,302]],p.bt);}
+   P([[-22,58],[22,58],[27,p.st==='kurung'?185:180],[-27,p.st==='kurung'?185:180]],p.tp);
+   P([[-22,62],[-32,150],[-24,152],[-16,80]],p.tp);P([[22,62],[32,150],[24,152],[16,80]],p.tp);
+   O(-28,156,6,7,p.sk);O(28,156,6,7,p.sk);
+   O(0,hy,T*.82,T*.95,p.sk);g.beginPath();g.moveTo(-26,40);g.quadraticCurveTo(-30,0,0,4);g.quadraticCurveTo(30,0,26,40);g.lineTo(30,72);g.quadraticCurveTo(0,86,-30,72);g.closePath();g.fillStyle=p.tu;g.fill();g.lineWidth=3;g.strokeStyle=OL;g.stroke();
+   O(0,hy+4,T*.62,T*.7,p.sk);
+  }else{
+   P([[-16,165],[-1,165],[-4,300],[-17,300]],p.bt);P([[1,165],[16,165],[17,300],[4,300]],p.bt);
+   O(-12,303,11,5,'#1c1c22');O(12,303,11,5,'#1c1c22');
+   P([[-24,58],[24,58],[22,172],[-22,172]],p.tp);
+   P([[-24,62],[-32,150],[-23,152],[-17,84]],p.tp);P([[24,62],[32,150],[23,152],[17,84]],p.tp);
+   O(-28,156,6,7,p.sk);O(28,156,6,7,p.sk);
+   if(p.st==='bag')P([[-30,64],[-20,64],[-18,140],[-32,140]],'#78350f');
+   P([[-6,46],[6,46],[7,60],[-7,60]],p.sk);
+   O(0,hy,T*.8,T*.95,p.sk);
+   g.beginPath();g.ellipse(0,hy-10,T*.84,T*.6,0,Math.PI,Math.PI*2);g.fillStyle=p.hr;g.fill();g.lineWidth=3;g.strokeStyle=OL;g.stroke();
+   if(p.st==='cap'){P([[-20,hy-12],[20,hy-12],[17,hy-26],[-17,hy-26]],p.cp);P([[16,hy-14],[32,hy-12],[16,hy-10]],p.cp);}
+  }
+  g.restore();});
+ const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;
+ const m=new THREE.MeshStandardMaterial({map:tx,alphaTest:.5,side:THREE.DoubleSide,roughness:.9}),dm=new THREE.MeshDepthMaterial({map:tx,alphaTest:.5,depthPacking:THREE.RGBADepthPacking});
+ mats.set('__ppl',m);mats.set('__ppld',dm);return m;}
+function pplGeo(i,H){const w=H*CW/CH,g=new THREE.PlaneGeometry(w,H);g.translate(0,H/2,0);const uv=g.attributes.uv;for(let j=0;j<uv.count;j++)uv.setX(j,(i+uv.getX(j))/PPL_N);return g;}
 const box=(w,h,d,m,x=0,y=0,z=0,shadow=true)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(Math.max(w,.01),Math.max(h,.01),Math.max(d,.01)),m);b.position.set(x,y+h/2,z);b.castShadow=shadow;b.receiveShadow=true;return b;};
 const cyl=(r,h,m,x=0,y=0,z=0,seg=12)=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg),m);c.position.set(x,y+h/2,z);c.castShadow=true;return c;};
 function tri(pts,m){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts.flat(),3));g.computeVertexNormals();const me=new THREE.Mesh(g,m);me.castShadow=true;me.receiveShadow=true;return me;}
@@ -92,12 +135,10 @@ function itemMesh(it,opt={}){
   case 'fence':g.add(box(it.w,H,Math.max(.05,it.d),mat(c,{transparent:true,opacity:.85})));break;
   case 'label':{const txt=name||(opt.icon?'Aa':' ');const{tx,ar}=textTex(txt,{fg:c==='#ffffff'&&opt.icon?'#ffd166':c,px:96});const w=Math.min(it.w,it.d*ar*.9),p=new THREE.Mesh(new THREE.PlaneGeometry(w,w/ar),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false}));p.rotation.x=-Math.PI/2;p.position.y=.06;g.add(p);break;}
   case 'pin':{const m=mat(c,{emissive:new THREE.Color(c),emissiveIntensity:.4});const cn=new THREE.Mesh(new THREE.ConeGeometry(.35,1.2,16),m);cn.rotation.x=Math.PI;cn.position.y=.6;g.add(cn);const s=new THREE.Mesh(new THREE.SphereGeometry(.45,16,12),m);s.position.y=1.5;g.add(s);L(name,2.4,.6);break;}
-  case 'people':{const sp=window.pplSpots?window.pplSpots(it):[[0,0,0]],n=sp.length,bodyH=H*.78,
-    bg=new THREE.CapsuleGeometry(.17,bodyH-.34,3,8),hg=new THREE.SphereGeometry(.11,10,8),
-    bm=new THREE.MeshStandardMaterial({roughness:.8}),hm=mat('#e8b98f'),B=new THREE.InstancedMesh(bg,bm,n),Hd=new THREE.InstancedMesh(hg,hm,n),M=new THREE.Matrix4(),col=new THREE.Color(),base=new THREE.Color(c),P=['#ffffff','#2d2d38','#ff3da5','#ffd166','#5ef0a0'];
-   sp.forEach(([x,z,r],i)=>{const k=1+r*.12;M.makeScale(1,k,1).setPosition(x,bodyH*k/2,z);B.setMatrixAt(i,M);M.makeTranslation(x,bodyH*k+.1,z);Hd.setMatrixAt(i,M);
-    const q=Math.floor((r+.5)*10);col.set(q<5?base:P[q%P.length]);B.setColorAt(i,col);});
-   B.castShadow=true;B.receiveShadow=true;Hd.castShadow=true;g.add(B,Hd);if(it.n)L(name,H+.8,.7);break;}
+  case 'people':{const sp=window.pplSpots?window.pplSpots(it):[[0,0,0]],pm=pplAtlas(),dm=mats.get('__ppld'),G=[];
+   sp.forEach(([x,z,r],i)=>{const f=(Math.floor((r+.5)*997)+i*3)%PPL_N;const hh=H*(1+r*.08);if(!G[f])G[f]=pplGeo(f,H);
+    const m=new THREE.Mesh(G[f],pm);m.scale.setScalar(hh/H);m.position.set(x,0,z);m.castShadow=true;m.customDepthMaterial=dm;m.userData.face=1;if(!opt.icon)faceMe.push(m);else m.rotation.y=Math.atan2(1,1.25);g.add(m);});
+   if(it.n)L(name,H+.8,.7);break;}
   case 'walk':walkInto(g,it.pts||[[0,-hd],[0,hd]],it.ww||1.2,H,c);break;
   default:g.add(box(it.w,Math.max(H,.05),it.d,mat(c)));if(d.own)L(name,Math.max(H,.05)+.8,.7);
  }
@@ -135,7 +176,10 @@ export function createViewer(){
  function mount(h){if(host!==h){h.appendChild(el);host=h;if(obs)obs.disconnect();obs=new ResizeObserver(resize);obs.observe(h);}resize();if(!running){running=true;loop();}}
  function unmount(){running=false;cancelAnimationFrame(raf);el.remove();host=null;if(obs)obs.disconnect();}
  function resize(){if(!host)return;const w=host.clientWidth||300,h=host.clientHeight||200;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
- function loop(){if(!running)return;raf=requestAnimationFrame(loop);ctr.update();renderer.render(scene,cam);}
+ function loop(){if(!running)return;raf=requestAnimationFrame(loop);ctr.update();faceCam();renderer.render(scene,cam);}
+ const _v=new THREE.Vector3();
+ function faceCam(){let j=0;for(const m of faceMe){let o=m,ok=false;while(o){if(o===scene){ok=true;break;}o=o.parent;}if(!ok)continue;faceMe[j++]=m;
+   m.getWorldPosition(_v);const a=Math.atan2(cam.position.x-_v.x,cam.position.z-_v.z);m.rotation.y=a-(m.parent?m.parent.rotation.y:0);}faceMe.length=j;}
  function disposeG(G){G.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&!isShared(o.material)&&!keep.has(o.material)){if(o.material.map)o.material.map.dispose();o.material.dispose();}});G.clear();}
  function setRoofs(){root.traverse(o=>{if(o.userData.roof)o.visible=roofs;});setLabels();}
  function setLabels(){scene.traverse(o=>{if(o.userData.lbl)o.visible=labels&&(roofs||!(o.parent&&o.parent.userData.host));});}
