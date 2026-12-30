@@ -17,6 +17,7 @@ const CATALOG={
  sh3x2:{cat:'booth',kind:'shell',n:{bm:'Shell scheme',en:'Shell scheme'},w:3,d:2,col:'#22d3ee',h:2.5,auto:'B',grp:'shell'},
  sh3x3c:{cat:'booth',kind:'shell',n:{bm:'Shell scheme sudut',en:'Corner shell scheme'},w:3,d:3,col:'#22d3ee',h:2.5,auto:'B',grp:'shell',wl:'lb'},
  sh3x3o:{cat:'booth',kind:'shell',n:{bm:'Shell scheme terbuka',en:'Open shell scheme'},w:3,d:3,col:'#22d3ee',h:2.5,auto:'B',grp:'shell',wl:'b'},
+ sh3x3n:{cat:'booth',kind:'shell',n:{bm:'Shell scheme tanpa dinding',en:'Shell scheme, no walls'},w:3,d:3,col:'#22d3ee',h:2.5,auto:'B',grp:'shell',wl:''},
  sh2x2:{cat:'booth',kind:'shell',n:{bm:'Shell scheme',en:'Shell scheme'},w:2,d:2,col:'#22d3ee',h:2.5,auto:'B',grp:'shell'},
  tb6:{cat:'booth',kind:'table',n:{bm:'Meja 6 kaki',en:'6 ft table'},w:1.83,d:.76,col:'#e3d3c2',h:.76,grp:'furn'},
  tbr:{cat:'booth',kind:'round',n:{bm:'Meja bulat',en:'Round table'},w:1.5,d:1.5,col:'#e3d3c2',h:.76,grp:'furn'},
