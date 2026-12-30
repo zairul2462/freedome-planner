@@ -124,3 +124,8 @@ body.ro main{grid-template-columns:minmax(0,1fr) 300px}
 }
 
 .stage.mapmove #s2d{cursor:grab}
+.pano{position:fixed;inset:0;z-index:55;background:#000;display:flex;flex-direction:column}
+.pbar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(10,5,24,.92);border-bottom:1px solid var(--line)}
+.pbar b{font-size:15px}.pbar small{color:var(--mute)}.pbar .sp{flex:1}
+.pc{position:relative;flex:1;min-height:0}
+.pmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#140b2b;border:1px solid var(--line);border-radius:12px;padding:6px 18px;max-width:min(460px,90vw);text-align:center;font-size:14px;color:#d9d0f5}

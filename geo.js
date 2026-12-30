@@ -147,10 +147,10 @@ async function pickS360(){
  modal(`<h2>📷 Site360</h2><p class="small">${t('saving').replace('…','')}…</p>`);
  let sites;try{sites=await s360Get('sites?select=id,name,visit_date,share_token&order=visit_date.desc.nullslast');}
  catch(e){modal(`<h2>📷 Site360</h2><p>${e.code==='login'?tx('Log masuk Site360 dahulu dalam pelayar ini, kemudian tekan butang ini sekali lagi.','Sign in to Site360 in this browser first, then press this button again.'):'⚠ '+esc(e.message).slice(0,200)}</p><div class="btns"><a class="btn p" href="${S360.page}" target="_blank" rel="noopener">${tx('Buka Site360','Open Site360')}</a><button class="btn" data-close="1">${t('close')}</button></div>`);return;}
- modal(`<h2>📷 ${tx('Pilih tapak Site360','Pick a Site360 site')}</h2><div class="plans">${sites.map(s=>`<div class="it" data-site="${s.id}"><i style="background:#ff3da5"></i><div>${esc(s.name)}<small>${s.visit_date||''}${s.share_token?' · '+tx('ada pautan kongsi','has a share link'):''}</small></div></div>`).join('')||`<p class="small">${tx('Tiada tapak.','No sites.')}</p>`}</div><p class="small">${tx('Pelan ini akan simpan tajuk dan kedudukan pin sahaja. Foto 360 kekal dalam Site360: orang yang buka pelan guna pautan kongsi Site360 (mereka beri emel).','This plan keeps only the pin titles and places. The 360 photos stay in Site360: people opening the plan use the Site360 share link (they give an email).')}</p><div class="btns"><button class="btn" data-close="1">${t('close')}</button></div>`,box=>{
+ modal(`<h2>📷 ${tx('Pilih tapak Site360','Pick a Site360 site')}</h2><div class="plans">${sites.map(s=>`<div class="it" data-site="${s.id}"><i style="background:#ff3da5"></i><div>${esc(s.name)}<small>${s.visit_date||''}${s.share_token?' · '+tx('ada pautan kongsi','has a share link'):''}</small></div></div>`).join('')||`<p class="small">${tx('Tiada tapak.','No sites.')}</p>`}</div><p class="small">${tx('Pelan ini akan simpan tajuk dan kedudukan pin sahaja. Foto 360 dibuka terus dalam pelan ini; orang lain yang buka pelan boleh lihat foto jika tapak itu ada pautan kongsi Site360.','This plan keeps only the pin titles and places. The 360 photos open right here in the plan; other people opening the plan can see them if that site has a Site360 share link.')}</p><div class="btns"><button class="btn" data-close="1">${t('close')}</button></div>`,box=>{
   box.addEventListener('click',async e=>{const it=e.target.closest('[data-site]');if(!it)return;const s=sites.find(x=>x.id===it.dataset.site);
-   try{const ph=await s360Get('photos?select=id,title,lat,lng,heading&site_id=eq.'+s.id+'&lat=not.is.null&order=created_at');
-    push();st.s360={site:s.id,name:s.name,share:s.share_token||null,on:1,pts:ph.map(p=>({id:p.id,t:p.title||'360',lat:p.lat,lng:p.lng,h:p.heading||0}))};
+   try{const ph=await s360Get('photos?select=id,title,lat,lng,heading,path,start_view&site_id=eq.'+s.id+'&lat=not.is.null&order=created_at');
+    push();st.s360={site:s.id,name:s.name,share:s.share_token||null,on:1,pts:ph.map(p=>({id:p.id,t:p.title||'360',lat:p.lat,lng:p.lng,h:p.heading||0,path:p.path,sv:p.start_view||0}))};
     if(!st.geo&&ph.length){const la=ph.reduce((a,p)=>a+p.lat,0)/ph.length,ln=ph.reduce((a,p)=>a+p.lng,0)/ph.length;closeModal();setGeo(la,ln);}else{closeModal();changed();}
     syncGeoTools();toast(`📷 ${s.name}: ${ph.length} pin`);}catch(er){toast('⚠ '+(er.message||'').slice(0,120));}});});}
 function pinsSvg(px){
@@ -158,10 +158,25 @@ function pinsSvg(px){
  for(const p of S.pts){const[x,y]=ll2f(p.lat,p.lng);
   g+=`<g data-s360="${esc(p.id)}" style="cursor:pointer"><circle cx="${fm(x)}" cy="${fm(y)}" r="${fm(r*1.9)}" fill="#000" fill-opacity="0"/><circle cx="${fm(x)}" cy="${fm(y)}" r="${fm(r)}" fill="#ff3da5" stroke="#fff" stroke-width="${fm(2*px)}"/><circle cx="${fm(x)}" cy="${fm(y)}" r="${fm(r*.4)}" fill="#fff"/>${showT?`<text x="${fm(x)}" y="${fm(y-r*1.6)}" font-size="${fm(f)}" text-anchor="middle" fill="#fff" font-weight="700" paint-order="stroke" stroke="#07040f" stroke-width="${fm(3*px)}" pointer-events="none">${esc(p.t)}</text>`:''}</g>`;}
  return g;}
-function pinUrl(p){const S=st.s360;return{team:`${S360.page}?photo=${p.id}#/site/${S.site}`,guest:S.share?`${S360.page}?photo=${p.id}#/share/${S.share}`:null};}
-function openPin(id){const S=st.s360,p=S&&S.pts.find(x=>x.id===id);if(!p)return;const u=pinUrl(p);let logged=false;try{logged=!!JSON.parse(localStorage.getItem(S360.sk)||'null');}catch(e){}
- const main=logged?u.team:(u.guest||u.team);
- modal(`<h2>📷 ${esc(p.t)}</h2><p class="small">${esc(S.name)} · ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}</p><div class="btns"><a class="btn p" href="${esc(main)}" target="_blank" rel="noopener">↗ ${tx('Buka foto 360','Open 360 photo')}</a>${logged&&u.guest?`<a class="btn" href="${esc(u.guest)}" target="_blank" rel="noopener">${tx('Pautan tetamu','Guest link')}</a>`:''}<button class="btn" data-close="1">${t('close')}</button></div>${!logged&&!u.guest?`<p class="small">${tx('Pemilik belum buat pautan kongsi Site360 untuk tapak ini, jadi foto hanya boleh dibuka oleh pasukan Site360.','The owner has not made a Site360 share link for this site, so only the Site360 team can open the photo.')}</p>`:''}`);}
+/* 360 photo opens inside the planner (read only: nothing in Site360 is changed) */
+let PANO=null,panoIdx=0;
+async function signPano(path,tk){const r=await fetch(S360.url+'/storage/v1/object/sign/panos/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:S360.key,Authorization:'Bearer '+(tk||S360.key),'Content-Type':'application/json'},body:JSON.stringify({expiresIn:3600})});
+ if(!r.ok)throw new Error(r.status===400||r.status===403||r.status===404?'no_access':'net');const j=await r.json();return S360.url+'/storage/v1'+(j.signedURL||j.signedUrl);}
+function panoMsg(h){const m=$('panoMsg');m.innerHTML=h||'';m.hidden=!h;}
+async function openPin(id){
+ const S=st.s360;if(!S)return;const i=S.pts.findIndex(x=>x.id===id);if(i<0)return;panoIdx=i;const p=S.pts[i];
+ $('pano').hidden=false;$('panoT').textContent=p.t;$('panoN').textContent=(i+1)+' / '+S.pts.length;panoMsg('<p>'+t('saving').replace('…','')+'…</p>');
+ try{
+  if(!PANO){const m=await import('./pano.js');PANO=m.createPano($('panoC'));}
+  const tk=await s360Token();let path=p.path,sv=p.sv||0;
+  if(tk&&!path){const r=await s360Get('photos?select=path,start_view&id=eq.'+encodeURIComponent(p.id));if(r[0]){path=r[0].path;sv=r[0].start_view||0;}}
+  if(!path)throw new Error('no_path');
+  const url=await signPano(path,tk);if(panoIdx!==i)return;await PANO.load(url,sv);if(panoIdx!==i)return;panoMsg('');}
+ catch(e){if(panoIdx!==i)return;panoMsg('<p>'+(e.message==='no_access'||e.message==='no_path'?tx('Foto ini tidak boleh dibuka. Log masuk Site360 dalam pelayar ini, atau minta pemilik hidupkan pautan kongsi Site360 untuk tapak ini.','This photo cannot be opened. Sign in to Site360 in this browser, or ask the owner to turn on the Site360 share link for this site.'):'⚠ '+t('offline'))+'</p>');}}
+function stepPano(d){const S=st.s360;if(!S||!S.pts.length)return;openPin(S.pts[(panoIdx+d+S.pts.length)%S.pts.length].id);}
+function closePano(){$('pano').hidden=true;panoIdx=-1;}
+$('panoX').onclick=closePano;$('panoPrev').onclick=()=>stepPano(-1);$('panoNext').onclick=()=>stepPano(1);
+document.addEventListener('keydown',e=>{if($('pano').hidden)return;if(e.key==='Escape')closePano();else if(e.key==='ArrowLeft')stepPano(-1);else if(e.key==='ArrowRight')stepPano(1);});
 function pins3D(){const S=st.s360;if(!S||S.on===0||!st.geo)return[];return S.pts.map(p=>{const[x,y]=ll2f(p.lat,p.lng);return{x,y,t:p.t};});}
 /* 3D ground made from the map (cached until the map or the field changes) */
 let groundKey='',groundJob=null;
