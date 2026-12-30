@@ -286,6 +286,9 @@ export function createViewer(){
   setApi(a){api=a;},
   toggleLabels(){labels=!labels;setLabels();return labels;},
   toggleRoofs(){roofs=!roofs;setRoofs();return !roofs;},
-  shot(){selG.visible=false;renderer.render(scene,cam);const u=el.toDataURL('image/png');selG.visible=true;return u;}
+  shot(minW){selG.visible=false;const pr=renderer.getPixelRatio(),w=host.clientWidth||300,h=host.clientHeight||200;let k=minW?Math.max(pr,minW/w):pr;
+   const mx=Math.min(renderer.capabilities.maxTextureSize||4096,8192);k=Math.min(k,mx/Math.max(w,h),Math.sqrt(16e6/(w*h)));
+   renderer.setPixelRatio(k);renderer.setSize(w,h,false);faceCam();renderer.render(scene,cam);const u=el.toDataURL('image/png');
+   renderer.setPixelRatio(pr);renderer.setSize(w,h,false);selG.visible=true;renderer.render(scene,cam);return u;}
  };
 }

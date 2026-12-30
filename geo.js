@@ -37,7 +37,7 @@ function drawMap(){
 function loadImg(src){return new Promise(r=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src;setTimeout(()=>r(null),12000);});}
 async function mapToCanvas(ctx,reg,ppm,ox=0,oy=0){
  if(!mapOn())return false;let z=Math.min(19,zoomFor(1/ppm)+0),R=tileRange(z,reg.x0,reg.y0,reg.x1,reg.y1);
- while((R.tx1-R.tx0+1)*(R.ty1-R.ty0+1)>220&&z>3){z--;R=tileRange(z,reg.x0,reg.y0,reg.x1,reg.y1);}
+ while((R.tx1-R.tx0+1)*(R.ty1-R.ty0+1)>480&&z>3){z--;R=tileRange(z,reg.x0,reg.y0,reg.x1,reg.y1);}
  const M=localMat(m2fMat(z),R.tx0*256,R.ty0*256),n=2**z,jobs=[];
  for(let ty=R.ty0;ty<=R.ty1;ty++)for(let x=R.tx0;x<=R.tx1;x++){const wx=((x%n)+n)%n;jobs.push(loadImg(Geo.tile(z,wx,ty)).then(img=>({img,x,ty})));}
  const tiles=await Promise.all(jobs);ctx.save();ctx.globalAlpha=st.geo.op??1;
@@ -188,7 +188,7 @@ async function openPin(id){
  const S=st.s360;if(!S)return;const i=S.pts.findIndex(x=>x.id===id);if(i<0)return;panoIdx=i;const p=S.pts[i];
  $('pano').hidden=false;$('panoT').textContent=p.t;$('panoN').textContent=(i+1)+' / '+S.pts.length;panoMsg('<p>'+t('saving').replace('…','')+'…</p>');
  try{
-  if(!PANO){const m=await import('./pano.js?v=20261230g');PANO=m.createPano($('panoC'));}
+  if(!PANO){const m=await import('./pano.js?v=20261230h');PANO=m.createPano($('panoC'));}
   const tk=await s360Token();let path=p.path,sv=p.sv||0;
   if(tk&&!path){const r=await s360Get('photos?select=path,start_view&id=eq.'+encodeURIComponent(p.id));if(r[0]){path=r[0].path;sv=r[0].start_view||0;}}
   if(!path)throw new Error('no_path');

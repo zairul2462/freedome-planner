@@ -615,7 +615,7 @@ function renderCount(){
 
 /* ================= 3D ================= */
 let V=null,v3T=null;
-async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261230g');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
+async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261230h');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
 function build3D(){if(!V)return;V.build(st,{pins:pins3D(),map:mapOn(),area:workArea(),key:pid});ground3D(V);}
 const api3D={
  ro:()=>RO(),sel:()=>[...sel].filter(id=>byId(id)),
@@ -716,10 +716,11 @@ $('shareBtn').onclick=showShare;
 
 /* PNG export */
 $('pngBtn').onclick=async()=>{
- if(view==='3d'&&V){const url=V.shot();dl(url,'png');return;}
- const B=workArea(),F={w:Math.max(B.x1-B.x0,8),d:Math.max(B.y1-B.y0,6)},m=Math.max(F.w,F.d)*.06+4,ox=B.x0-m,oy=B.y0-m,W=2400,sc=W/(F.w+2*m),Hh2=Math.round((F.d+2*m)*sc),head=120;
+ if(view==='3d'&&V){toast(t('saving'));const url=V.shot(3000);dl(url,'png');return;}
+ const B=workArea(),F={w:Math.max(B.x1-B.x0,8),d:Math.max(B.y1-B.y0,6)},m=Math.max(F.w,F.d)*.06+4,ox=B.x0-m,oy=B.y0-m,PW=F.w+2*m,PH=F.d+2*m;let W=Math.max(2400,Math.round(PW*50));if(W*W*PH/PW>14e6)W=Math.floor(Math.sqrt(14e6*PW/PH));W=Math.max(1600,Math.min(8000,W));
+ const sc=W/PW,Hh2=Math.round(PH*sc),hk=W/2400,head=Math.round(120*hk);
  const r0=cam.r;cam.r=0;const inner=scene(sc,false,{x0:ox,y0:oy,x1:ox+F.w+2*m,y1:oy+F.d+2*m}),title=(cam.r=r0,esc(st.name)),sub=esc((LANG==='en'?'Top view':'Pandangan atas')+' · '+fmtWD(F.w,F.d)+' · '+new Date().toLocaleDateString(LANG==='en'?'en-GB':'ms-MY'));
- const doc=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${Hh2+head}" viewBox="0 0 ${W} ${Hh2+head}" font-family="Inter,Segoe UI,Arial,sans-serif"><rect width="100%" height="${head}" fill="#0d0820"/><text x="48" y="62" font-size="42" font-weight="800" fill="#ffffff">${title}</text><text x="48" y="100" font-size="24" fill="#b9addb">${sub}</text><text x="${W-48}" y="70" font-size="30" font-weight="900" fill="#7df3ff" text-anchor="end" letter-spacing="4">FREEDOME PLANNER</text><svg x="0" y="${head}" width="${W}" height="${Hh2}" viewBox="${fm(ox)} ${fm(oy)} ${fm(F.w+2*m)} ${fm(F.d+2*m)}">${inner}</svg></svg>`;
+ const doc=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${Hh2+head}" viewBox="0 0 ${W} ${Hh2+head}" font-family="Inter,Segoe UI,Arial,sans-serif"><rect width="100%" height="${head}" fill="#0d0820"/><g transform="scale(${hk})"><text x="48" y="62" font-size="42" font-weight="800" fill="#ffffff">${title}</text><text x="48" y="100" font-size="24" fill="#b9addb">${sub}</text><text x="${fm(W/hk-48)}" y="70" font-size="30" font-weight="900" fill="#7df3ff" text-anchor="end" letter-spacing="4">FREEDOME PLANNER</text></g><svg x="0" y="${head}" width="${W}" height="${Hh2}" viewBox="${fm(ox)} ${fm(oy)} ${fm(F.w+2*m)} ${fm(F.d+2*m)}">${inner}</svg></svg>`;
  const img=new Image();img.onload=async()=>{const c=document.createElement('canvas');c.width=W;c.height=Hh2+head;const x=c.getContext('2d');x.fillStyle='#0d0820';x.fillRect(0,0,W,Hh2+head);if(mapOn()){toast(t('saving'));await mapToCanvas(x,{x0:ox,y0:oy,x1:ox+F.w+2*m,y1:oy+F.d+2*m},sc,0,head);}x.drawImage(img,0,0);try{dl(c.toDataURL('image/png'),'png');}catch(e){toast('⚠ PNG');}};
  img.onerror=()=>toast('⚠ PNG');img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(doc);};
 function dl(url,ext){const a=document.createElement('a');a.href=url;a.download=(st.name||'plan').replace(/[^\w\- ]+/g,'').trim()+'.'+ext;a.click();}
