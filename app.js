@@ -68,6 +68,10 @@ function wEnd(b){const it=b.it,old=JSON.parse(b.pre).items.find(x=>x.id===it.id)
  if(same||!it.pts||it.pts.length<2||walkLen(it)<.2){if(old)Object.assign(it,old);return false;}
  push(b.pre);if(!it.p)reparent(it);return true;}
 function toggleDoor(it,k){push();const dr=new Set(it.dr||[]);dr.has(k)?dr.delete(k):dr.add(k);it.dr=[...dr];changed();}
+/* a group's frame: turned like its biggest item, so its total size lines turn with it */
+function groupFrame(m){if(!m.length)return null;const big=m.reduce((a,b)=>b.w*b.d>a.w*a.d?b:a),r=(big.rot||0)*deg,c=Math.cos(r),s=Math.sin(r);
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const it of m)for(const[x,y]of corners(it)){const u=x*c+y*s,v=-x*s+y*c;x0=Math.min(x0,u);y0=Math.min(y0,v);x1=Math.max(x1,u);y1=Math.max(y1,v);}
+ const u=(x0+x1)/2,v=(y0+y1)/2;return{cx:u*c-v*s,cy:u*s+v*c,w:x1-x0,d:y1-y0,rot:big.rot||0};}
 function findBad(){const bad=new Set(),S=st.items.filter(solid),B=S.map(aabb),F=st.field;
  for(let i=0;i<S.length;i++){const a=S[i],ab=B[i];
   for(let j=i+1;j<S.length;j++){const b=S[j],bb=B[j];if(a.p===b.id||b.p===a.id)continue;
@@ -175,8 +179,8 @@ function dimsSvg(sc){
   if(!sa&&!sb)continue;
   g+=dimLine({cx:it.x,cy:it.y,w:it.w,d:it.d,rot:it.rot,a:it.dim?.a,b:it.dim?.b,def:18*px,col:'#7df3ff',ot:'i',oid:it.id,px,sa,sb});}
  for(const gr of st.groups){if(gr.dim&&gr.dim.on===0)continue;const m=gr.ids.map(byId).filter(Boolean);if(m.length<2)continue;
-  const b=unionBox(m.map(aabb)),w=b.x1-b.x0,d=b.y1-b.y0;
-  g+=dimLine({cx:(b.x0+b.x1)/2,cy:(b.y0+b.y1)/2,w,d,rot:0,a:gr.dim?.a,b:gr.dim?.b,def:44*px,col:'#ff7ac8',ot:'g',oid:gr.id,px,sa:all||w*sc>=MIN,sb:all||d*sc>=MIN,pre:t('total')+' '});}
+  const F=groupFrame(m),w=F.w,d=F.d;
+  g+=dimLine({cx:F.cx,cy:F.cy,w,d,rot:F.rot,a:gr.dim?.a,b:gr.dim?.b,def:44*px,col:'#ff7ac8',ot:'g',oid:gr.id,px,sa:all||w*sc>=MIN,sb:all||d*sc>=MIN,pre:t('total')+' '});}
  return g;}
 function gapSvg(px){
  if(!drag||drag.m!=='move'||!drag.changed)return'';
@@ -199,7 +203,7 @@ function selSvg(px){
  let g='';const one=sel.size===1&&!selG?byId([...sel][0]):null;
  for(const id of sel){const it=byId(id);if(!it)continue;const p=3*px;
   g+=`<g transform="translate(${fm(it.x)} ${fm(it.y)}) rotate(${fm(it.rot)})" pointer-events="none"><rect x="${fm(-it.w/2-p)}" y="${fm(-it.d/2-p)}" width="${fm(it.w+2*p)}" height="${fm(it.d+2*p)}" fill="none" stroke="#22d3ee" stroke-width="${fm(1.6*px)}" stroke-dasharray="${fm(5*px)} ${fm(3*px)}"/></g>`;}
- if(selG){const gr=st.groups.find(x=>x.id===selG);if(gr){const b=unionBox(gr.ids.map(byId).filter(Boolean).map(aabb)),p=7*px;g+=`<rect x="${fm(b.x0-p)}" y="${fm(b.y0-p)}" width="${fm(b.x1-b.x0+2*p)}" height="${fm(b.y1-b.y0+2*p)}" fill="none" stroke="#ff7ac8" stroke-width="${fm(1.8*px)}" stroke-dasharray="${fm(8*px)} ${fm(4*px)}" pointer-events="none"/>`;}}
+ if(selG){const gr=st.groups.find(x=>x.id===selG);const F=gr&&groupFrame(gr.ids.map(byId).filter(Boolean));if(F){const p=7*px;g+=`<rect x="${fm(-F.w/2-p)}" y="${fm(-F.d/2-p)}" width="${fm(F.w+2*p)}" height="${fm(F.d+2*p)}" transform="translate(${fm(F.cx)} ${fm(F.cy)}) rotate(${fm(F.rot)})" fill="none" stroke="#ff7ac8" stroke-width="${fm(1.8*px)}" stroke-dasharray="${fm(8*px)} ${fm(4*px)}" pointer-events="none"/>`;}}
  if(!one&&sel.size>1&&!RO()&&!(drag&&drag.m==='move')){const ms=topMovers(selItems());if(ms.length){const b=drag&&drag.m==='mrot'?drag.b0:unionBox(ms.map(aabb)),cx=(b.x0+b.x1)/2,rl=30*px,hy=b.y0-8*px-rl;
   if(!(drag&&drag.m==='mrot'))g+=`<rect x="${fm(b.x0-8*px)}" y="${fm(b.y0-8*px)}" width="${fm(b.x1-b.x0+16*px)}" height="${fm(b.y1-b.y0+16*px)}" fill="none" stroke="#22d3ee" stroke-opacity=".5" stroke-width="${fm(px)}" pointer-events="none"/>`;
   else{const c=drag.c;g+=`<circle cx="${fm(c[0])}" cy="${fm(c[1])}" r="${fm(4*px)}" fill="#22d3ee" pointer-events="none"/><text x="${fm(c[0])}" y="${fm(c[1]-10*px)}" font-size="${fm(13*px)}" text-anchor="middle" fill="#fff" font-weight="700" pointer-events="none">${fm(drag.a)}°</text>`;}
@@ -408,7 +412,7 @@ svg.addEventListener('pointermove',e=>{
    const da=(a-drag.rot0)*deg;for(const[k,x,y,r0]of drag.kids){const dx=x-it.x,dy=y-it.y;k.x=it.x+dx*Math.cos(da)-dy*Math.sin(da);k.y=it.y+dx*Math.sin(da)+dy*Math.cos(da);k.rot=((r0+a-drag.rot0)%360+360)%360;}render();return;}
   case 'dim':{if(!drag.changed&&Math.hypot(e.clientX-drag.c0[0],e.clientY-drag.c0[1])<3)return;mark();
    if(drag.ot==='i'){const it=byId(drag.oid);if(!it)return;const[lx,ly]=toL(it,w[0],w[1]);it.dim=it.dim||{on:1};if(drag.which==='a')it.dim.a=-ly-it.d/2;else it.dim.b=-lx-it.w/2;}
-   else{const g=st.groups.find(x=>x.id===drag.oid);if(!g)return;const b=unionBox(g.ids.map(byId).filter(Boolean).map(aabb));g.dim=g.dim||{on:1};if(drag.which==='a')g.dim.a=b.y0-w[1];else g.dim.b=b.x0-w[0];}
+   else{const g=st.groups.find(x=>x.id===drag.oid);if(!g)return;const F=groupFrame(g.ids.map(byId).filter(Boolean));if(!F)return;const[lx,ly]=toL({x:F.cx,y:F.cy,rot:F.rot},w[0],w[1]);g.dim=g.dim||{on:1};if(drag.which==='a')g.dim.a=-ly-F.d/2;else g.dim.b=-lx-F.w/2;}
    render();return;}
   case 'walk':wMove(drag.b,w,alt,10/cam.s,drag.w0);render();return;
   case 'mrot':{mark();let a=Math.atan2(w[1]-drag.c[1],w[0]-drag.c[0])/deg-drag.a0;a=e.shiftKey?Math.round(a/15)*15:Math.round(a);a=((a%360)+540)%360-180;drag.a=a;applyRot(drag.recs,drag.c,a);render();return;}
@@ -494,7 +498,7 @@ function renderPanel(){
  const P=$('panel'),ro=RO(),dis=ro?'disabled':'';let h='';
  const items=selItems(),grp=selG&&st.groups.find(g=>g.id===selG);
  if(grp){h+=`<div class="sec">${t('groupOf')}</div><div class="f"><label>${t('name')}</label><input data-g="n" value="${esc(grp.n)}" ${dis} placeholder="${t('groupOf')}"></div>`;
-  const b=unionBox(items.map(aabb));h+=`<div class="cnt"><span>${items.length} ${t('members')}</span><b>${fmtWD(b.x1-b.x0,b.y1-b.y0)}</b></div>`;
+  const F=groupFrame(grp.ids.map(byId).filter(Boolean))||{w:0,d:0};h+=`<div class="cnt"><span>${items.length} ${t('members')}</span><b>${fmtWD(F.w,F.d)}</b></div>`;
   h+=`<label class="chk"><input type="checkbox" data-g="dim" ${grp.dim?.on===0?'':'checked'} ${dis}> ${t('showDims')}</label>`;
   if(!ro)h+=`<div class="lbl">${t('rotAll')}</div><div class="btns"><button class="btn sm" data-a="rotA-90">⟲ 90°</button><button class="btn sm" data-a="rotA90">⟳ 90°</button><button class="btn sm" data-a="rotA180">180°</button></div><div class="row2"><div class="f"><label>${t('rotBy')}</label><div class="u"><input id="rotN" inputmode="numeric" value="45"><em>°</em></div></div><div class="f"><label>&nbsp;</label><button class="btn sm w" data-a="rotAN">${t('rotAll')}</button></div></div><div class="btns"><button class="btn sm" data-a="rotE90">⟳ ${t('rotEach')} 90°</button></div>`;
   if(!ro)h+=`<div class="btns"><button class="btn sm" data-a="resetdim">${t('resetDims')}</button></div><div class="btns"><button class="btn" data-a="ungroup">${t('ungroup')}</button><button class="btn" data-a="dup">⧉ ${t('dup')}</button><button class="btn red" data-a="del">🗑 ${t('del')}</button></div>`;
