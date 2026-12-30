@@ -110,7 +110,7 @@ body.ro main{grid-template-columns:minmax(0,1fr) 300px}
  .planname{max-width:120px;font-size:13px}
  .btn{padding:6px 9px;font-size:12px}
  .seg button{padding:5px 8px;font-size:12px}
- #undoBtn span,#pngBtn{display:none}
+ #undoBtn span,#pngBtn,#shotBtn span{display:none}
  main,body.ro main{grid-template-columns:minmax(0,1fr)}
  aside.l,aside.r{position:fixed;z-index:20;top:96px;bottom:0;width:min(86vw,320px);transform:translateX(-105%);transition:transform .2s;box-shadow:0 0 30px rgba(0,0,0,.6)}
  aside.l{left:0}

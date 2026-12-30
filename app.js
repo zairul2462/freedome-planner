@@ -17,7 +17,7 @@ const unrot=(sx,sy)=>{const a=cam.r*Math.PI/180,c=Math.cos(a),s=Math.sin(a);retu
 let sel=new Set(),selG=null,inGroup=null,multiOn=false;
 let hist=[],redoS=[];
 let dimMode=localStorage.getItem('fp_dim')||'auto';
-let snapOn=localStorage.getItem('fp_snap')!=='0',snapView=localStorage.getItem('fp_snapv')==='1';
+let snapOn=localStorage.getItem('fp_snap')!=='0',snapView=false;
 /* the angle things snap to when "Snap to view" is on: items then sit straight on screen */
 const viewTh=()=>snapView?(((-cam.r)%360+540)%360-180):null;
 let tab='tent',view='2d',showMini=false,cal=null,clip=null;
@@ -623,7 +623,7 @@ function renderCount(){
 
 /* ================= 3D ================= */
 let V=null,v3T=null;
-async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261230i');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
+async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261230j');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
 function build3D(){if(!V)return;V.build(st,{pins:pins3D(),map:mapOn(),area:workArea(),key:pid});ground3D(V);}
 const api3D={
  ro:()=>RO(),sel:()=>[...sel].filter(id=>byId(id)),
@@ -663,14 +663,13 @@ $('lblBtn').onclick=()=>{if(!V)return;const on=V.toggleLabels();$('lblBtn').clas
 $('zIn').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(1.25,r.left+r.width/2,r.top+r.height/2);};
 $('zOut').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(.8,r.left+r.width/2,r.top+r.height/2);};
 $('zPct').onclick=fitField;$('compass').onclick=()=>turnView(0,true);$('vrL').onclick=()=>turnView(-15);$('vrR').onclick=()=>turnView(15);$('fitBtn').onclick=fitField;
-function syncTools(){$('snapBtn').classList.toggle('on',snapOn);$('snapVBtn').classList.toggle('on',snapView);$('snapVBtn').title=t('snapViewT');$('dimMode').textContent=t({auto:'dimAuto',all:'dimAll',none:'dimNone'}[dimMode]);
+function syncTools(){$('snapBtn').classList.toggle('on',snapOn);$('dimMode').textContent=t({auto:'dimAuto',all:'dimAll',none:'dimNone'}[dimMode]);
  document.querySelectorAll('#segUnit button').forEach(b=>b.classList.toggle('on',b.dataset.u===UNIT));
  document.querySelectorAll('#segLang button').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));
  document.querySelectorAll('#segView button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
  $('undoBtn').disabled=!hist.length;$('redoBtn').disabled=!redoS.length;}
 $('multiBtn').onclick=()=>{multiOn=!multiOn;$('multiBtn').classList.toggle('on',multiOn);if(multiOn)toast(t('multiOn'));};
 $('snapBtn').onclick=()=>{snapOn=!snapOn;localStorage.setItem('fp_snap',snapOn?'1':'0');syncTools();};
-$('snapVBtn').onclick=()=>{snapView=!snapView;localStorage.setItem('fp_snapv',snapView?'1':'0');syncTools();toast(snapView?(LANG==='en'?'Snap to view ON: new items, dragging and arrow keys follow the angle you are looking from':'Snap ikut pandangan HIDUP: barang baru, seret dan anak panah ikut sudut pandangan anda'):(LANG==='en'?'Snap to view OFF':'Snap ikut pandangan MATI'));};
 $('dimBtn').onclick=()=>{dimMode={auto:'all',all:'none',none:'auto'}[dimMode];localStorage.setItem('fp_dim',dimMode);syncTools();render();V&&V.showDims();};
 $('segUnit').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;UNIT=b.dataset.u;localStorage.setItem('fp_unit',UNIT);refreshAll();});
 $('segLang').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LANG=b.dataset.l;localStorage.setItem('fp_lang',LANG);applyI18n();refreshAll();});
@@ -736,7 +735,18 @@ $('pngBtn').onclick=async()=>{
  const doc=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${Hh2+head}" viewBox="0 0 ${W} ${Hh2+head}" font-family="Inter,Segoe UI,Arial,sans-serif"><rect width="100%" height="${head}" fill="#0d0820"/><g transform="scale(${hk})"><text x="48" y="62" font-size="42" font-weight="800" fill="#ffffff">${title}</text><text x="48" y="100" font-size="24" fill="#b9addb">${sub}</text><text x="${fm(W/hk-48)}" y="70" font-size="30" font-weight="900" fill="#7df3ff" text-anchor="end" letter-spacing="4">FREEDOME PLANNER</text></g><svg x="0" y="${head}" width="${W}" height="${Hh2}" viewBox="${fm(ox)} ${fm(oy)} ${fm(F.w+2*m)} ${fm(F.d+2*m)}">${inner}</svg></svg>`;
  const img=new Image();img.onload=async()=>{const c=document.createElement('canvas');c.width=W;c.height=Hh2+head;const x=c.getContext('2d');x.fillStyle='#0d0820';x.fillRect(0,0,W,Hh2+head);if(mapOn()){toast(t('saving'));await mapToCanvas(x,{x0:ox,y0:oy,x1:ox+F.w+2*m,y1:oy+F.d+2*m},sc,0,head);}x.drawImage(img,0,0);try{dl(c.toDataURL('image/png'),'png');}catch(e){toast('⚠ PNG');}};
  img.onerror=()=>toast('⚠ PNG');img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(doc);};
-function dl(url,ext){const a=document.createElement('a');a.href=url;a.download=(st.name||'plan').replace(/[^\w\- ]+/g,'').trim()+'.'+ext;a.click();}
+/* screenshot: exactly what is on screen now (2D with its turn, zoom and map, or the 3D camera), saved sharp */
+$('shotBtn').onclick=async()=>{
+ if(view==='3d'&&V){toast(t('saving'));const r=$('v3').getBoundingClientRect();dl(V.shot(Math.min(4000,Math.round(r.width*2.5))),'png','-skrin');return;}
+ const{W,H}=stageSize(),k=Math.min(3,Math.sqrt(14e6/(W*H))),c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);
+ const x=c.getContext('2d');x.fillStyle='#0d0820';x.fillRect(0,0,c.width,c.height);
+ const vr=viewRect(),M=new DOMMatrix().scale(k).translate(W/2,H/2).rotate(cam.r||0).scale(cam.s).translate(-cam.x,-cam.y);
+ if(mapOn()){toast(t('saving'));await mapToCanvas(x,vr,cam.s*k,0,0,M);x.setTransform(1,0,0,1,0,0);}
+ const vb=`${fm(cam.x-W/2/cam.s)} ${fm(cam.y-H/2/cam.s)} ${fm(W/cam.s)} ${fm(H/cam.s)}`;
+ const doc=`<svg xmlns="http://www.w3.org/2000/svg" width="${c.width}" height="${c.height}" viewBox="${vb}" font-family="Inter,Segoe UI,Arial,sans-serif"><g transform="${cam.r?`rotate(${fm(cam.r)} ${fm(cam.x)} ${fm(cam.y)})`:''}">${scene(cam.s,false,vr)}</g></svg>`;
+ const img=new Image();img.onload=()=>{x.drawImage(img,0,0);try{dl(c.toDataURL('image/png'),'png','-skrin');toast(LANG==='en'?'Screenshot saved':'Tangkap skrin disimpan');}catch(e){toast('⚠ PNG');}};
+ img.onerror=()=>toast('⚠ PNG');img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(doc);};
+function dl(url,ext,suf){const a=document.createElement('a');a.href=url;a.download=(st.name||'plan').replace(/[^\w\- ]+/g,'').trim()+(suf||'')+'.'+ext;a.click();}
 
 /* ================= first plan (example) ================= */
 function demoPlan(){
