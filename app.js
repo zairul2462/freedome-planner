@@ -127,6 +127,7 @@ function drawItem(it,px,bad){
     let a=Math.atan2(q[1]-p[1],q[0]-p[0])/deg;const wa=((a+it.rot+cam.r)%360+360)%360;const fl=wa>90&&wa<=270;if(fl)a+=180;const f=11*px,ux=(q[0]-p[0])/L,uy=(q[1]-p[1])/L,o=ww/2+f*.9;
     s+=`<text transform="translate(${fm((p[0]+q[0])/2-uy*o*(fl?-1:1))} ${fm((p[1]+q[1])/2+ux*o*(fl?-1:1))}) rotate(${fm(a)})" y="${fm(f*.36)}" font-size="${fm(f)}" text-anchor="middle" fill="#ffd9a0" stroke="#0d0820" stroke-width="${fm(3*px)}" paint-order="stroke" font-weight="800" pointer-events="none">${fmtL(L)}</text>`;}
    break;}
+  case 'people':{s+=R('#000',0,'none',0);const sp=pplSpots(it);for(const[x,y]of sp)s+=`<ellipse cx="${fm(x)}" cy="${fm(y)}" rx=".22" ry=".13" fill="${c}" stroke="#0d0820" stroke-width=".02"/><circle cx="${fm(x)}" cy="${fm(y)}" r=".1" fill="#e8b98f" stroke="#0d0820" stroke-width=".02"/>`;break;}
   case 'pole':s+=R('#000',0,'none',0)+`<circle r="${fm(Math.max(hw,3*px))}" fill="${c}" stroke="#fff" stroke-width="${sw}"/>`;break;
   case 'gate':s+=R(c,.3,c,fm(px*2))+`<path d="M${fm(-hw*.35)} ${fm(-hd)}L0 ${fm(hd)}L${fm(hw*.35)} ${fm(-hd)}Z" fill="${c}"/>`;break;
   case 'fence':s+=`<rect x="${fm(-hw)}" y="${fm(-Math.max(hd,5*px))}" width="${fm(it.w)}" height="${fm(Math.max(it.d,10*px))}" fill="#000" fill-opacity="0"/>`+R(c,1,'none',0);break;
@@ -608,12 +609,13 @@ function renderCount(){
  h+=`<div class="cnt"><span>${t('tentArea')}</span><b>${fmtA(tArea)}</b></div>`;
  {const mq=tents.filter(i=>K(i)==='marquee');const pa=mq.filter(i=>mqOpt(i).plat>0).reduce((s,i)=>s+i.w*i.d,0);let wp=0,dp=0;for(const i of mq)if(mqOpt(i).sw)for(const p of mqPanels(i))p.door?dp++:p.open?0:wp++;
   if(pa)h+=`<div class="cnt sub"><span>${LANG==='en'?'Platform floor':'Lantai platform'}</span><b>${fmtA(pa)}</b></div>`;if(wp+dp)h+=`<div class="cnt sub"><span>${LANG==='en'?'Wall panels / doors':'Panel dinding / pintu'}</span><b>${wp} / ${dp}</b></div>`;}
+ {const np=its.filter(i=>K(i)==='people').reduce((s,i)=>s+pplSpots(i).length,0);if(np)h+=`<div class="cnt"><span>${LANG==='en'?'People (scale figures)':'Orang (figura skala)'}</span><b>${np}</b></div>`;}
  if(bad)h+=`<div class="cnt warn"><span>⚠ ${bad} ${t('overlap')}</span></div>`;
  $('count').innerHTML=h;}
 
 /* ================= 3D ================= */
 let V=null,v3T=null;
-async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261230e');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
+async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261230f');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
 function build3D(){if(!V)return;V.build(st,{pins:pins3D(),map:mapOn(),area:workArea(),key:pid});ground3D(V);}
 const api3D={
  ro:()=>RO(),sel:()=>[...sel].filter(id=>byId(id)),

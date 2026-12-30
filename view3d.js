@@ -92,6 +92,12 @@ function itemMesh(it,opt={}){
   case 'fence':g.add(box(it.w,H,Math.max(.05,it.d),mat(c,{transparent:true,opacity:.85})));break;
   case 'label':{const txt=name||(opt.icon?'Aa':' ');const{tx,ar}=textTex(txt,{fg:c==='#ffffff'&&opt.icon?'#ffd166':c,px:96});const w=Math.min(it.w,it.d*ar*.9),p=new THREE.Mesh(new THREE.PlaneGeometry(w,w/ar),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false}));p.rotation.x=-Math.PI/2;p.position.y=.06;g.add(p);break;}
   case 'pin':{const m=mat(c,{emissive:new THREE.Color(c),emissiveIntensity:.4});const cn=new THREE.Mesh(new THREE.ConeGeometry(.35,1.2,16),m);cn.rotation.x=Math.PI;cn.position.y=.6;g.add(cn);const s=new THREE.Mesh(new THREE.SphereGeometry(.45,16,12),m);s.position.y=1.5;g.add(s);L(name,2.4,.6);break;}
+  case 'people':{const sp=window.pplSpots?window.pplSpots(it):[[0,0,0]],n=sp.length,bodyH=H*.78,
+    bg=new THREE.CapsuleGeometry(.17,bodyH-.34,3,8),hg=new THREE.SphereGeometry(.11,10,8),
+    bm=new THREE.MeshStandardMaterial({roughness:.8}),hm=mat('#e8b98f'),B=new THREE.InstancedMesh(bg,bm,n),Hd=new THREE.InstancedMesh(hg,hm,n),M=new THREE.Matrix4(),col=new THREE.Color(),base=new THREE.Color(c),P=['#ffffff','#2d2d38','#ff3da5','#ffd166','#5ef0a0'];
+   sp.forEach(([x,z,r],i)=>{const k=1+r*.12;M.makeScale(1,k,1).setPosition(x,bodyH*k/2,z);B.setMatrixAt(i,M);M.makeTranslation(x,bodyH*k+.1,z);Hd.setMatrixAt(i,M);
+    const q=Math.floor((r+.5)*10);col.set(q<5?base:P[q%P.length]);B.setColorAt(i,col);});
+   B.castShadow=true;B.receiveShadow=true;Hd.castShadow=true;g.add(B,Hd);if(it.n)L(name,H+.8,.7);break;}
   case 'walk':walkInto(g,it.pts||[[0,-hd],[0,hd]],it.ww||1.2,H,c);break;
   default:g.add(box(it.w,Math.max(H,.05),it.d,mat(c)));if(d.own)L(name,Math.max(H,.05)+.8,.7);
  }
