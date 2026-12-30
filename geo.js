@@ -1,0 +1,174 @@
+/* Freedome Planner: real map (Esri satellite, same as Site360), Site360 360 pins, ruler, draw field on map.
+   st.geo = {lat,lng,ax,ay,rot,op,on}: the map point lat/lng sits at field point (ax,ay); the field is turned rot degrees clockwise on the map.
+   Sizes stay true: 1 m in the plan = 1 m on the ground. */
+'use strict';
+const tx=(bm,en)=>LANG==='en'?en:bm;
+const Geo={
+ C:2*Math.PI*6378137,
+ mpp(z,lat){return this.C*Math.cos(lat*Math.PI/180)/(256*2**z);},
+ ll2px(lat,lng,z){const n=256*2**z,s=Math.sin(lat*Math.PI/180);return[(lng+180)/360*n,(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n];},
+ px2ll(x,y,z){const n=256*2**z;return[Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI,x/n*360-180];},
+ tile:(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`
+};
+const mapOn=()=>!!(st&&st.geo&&st.geo.on!==0);
+/* mercator pixels (zoom z) -> field metres, as an affine matrix [a,b,c,d,e,f]: x=a*u+c*v+e, y=b*u+d*v+f */
+function m2fMat(z){const G=st.geo,[u0,v0]=Geo.ll2px(G.lat,G.lng,z),m=Geo.mpp(z,G.lat),t=G.rot*Math.PI/180,co=Math.cos(t),si=Math.sin(t);
+ const a=m*co,c=m*si,b=-m*si,d=m*co;return[a,b,c,d,G.ax-u0*a-v0*c,G.ay-u0*b-v0*d];}
+function f2m(x,y,z){const G=st.geo,[u0,v0]=Geo.ll2px(G.lat,G.lng,z),m=Geo.mpp(z,G.lat),t=G.rot*Math.PI/180,dx=x-G.ax,dy=y-G.ay;return[u0+(dx*Math.cos(t)-dy*Math.sin(t))/m,v0+(dx*Math.sin(t)+dy*Math.cos(t))/m];}
+function f2ll(x,y){const[u,v]=f2m(x,y,21);return Geo.px2ll(u,v,21);}
+function ll2f(lat,lng){const[u,v]=Geo.ll2px(lat,lng,21),M=m2fMat(21);return[M[0]*u+M[2]*v+M[4],M[1]*u+M[3]*v+M[5]];}
+function localMat(M,bx,by){return[M[0],M[1],M[2],M[3],M[4]+M[0]*bx+M[2]*by,M[5]+M[1]*bx+M[3]*by];}
+function zoomFor(mPerPx){return clamp(Math.round(Math.log2(Geo.C*Math.cos(st.geo.lat*Math.PI/180)/256/mPerPx)),3,19);}
+function tileRange(z,x0,y0,x1,y1){const P=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(p=>f2m(p[0],p[1],z));const us=P.map(p=>p[0]),vs=P.map(p=>p[1]);
+ return{tx0:Math.floor(Math.min(...us)/256),tx1:Math.floor(Math.max(...us)/256),ty0:Math.max(0,Math.floor(Math.min(...vs)/256)),ty1:Math.min(2**z-1,Math.floor(Math.max(...vs)/256))};}
+
+/* ---------- 2D map layer (kept apart from the plan drawing so tiles are not reloaded on every move) ---------- */
+let mapKey='';
+function drawMap(){
+ const g=$('mapG');if(!mapOn()){if(mapKey){g.innerHTML='';mapKey='';}return;}
+ const{W,H}=stageSize(),x0=cam.x-W/2/cam.s,y0=cam.y-H/2/cam.s,x1=cam.x+W/2/cam.s,y1=cam.y+H/2/cam.s;
+ let z=zoomFor(1/cam.s),R=tileRange(z,x0,y0,x1,y1);
+ while((R.tx1-R.tx0+1)*(R.ty1-R.ty0+1)>120&&z>3){z--;R=tileRange(z,x0,y0,x1,y1);}
+ const G=st.geo,key=[z,R.tx0,R.tx1,R.ty0,R.ty1,G.lat,G.lng,G.ax,G.ay,G.rot,G.op].join('|');if(key===mapKey)return;mapKey=key;
+ const M=localMat(m2fMat(z),R.tx0*256,R.ty0*256),n=2**z;let h='';
+ for(let ty=R.ty0;ty<=R.ty1;ty++)for(let tx_=R.tx0;tx_<=R.tx1;tx_++){const wx=((tx_%n)+n)%n;h+=`<image href="${Geo.tile(z,wx,ty)}" x="${(tx_-R.tx0)*256}" y="${(ty-R.ty0)*256}" width="256.6" height="256.6" preserveAspectRatio="none"/>`;}
+ g.setAttribute('transform',`matrix(${M.map(v=>+v.toFixed(9)).join(' ')})`);g.setAttribute('opacity',G.op??1);g.setAttribute('pointer-events','none');g.innerHTML=h;}
+/* same map drawn into a canvas (for the 3D ground and PNG export). region in field metres, ppm = canvas pixels per metre */
+function loadImg(src){return new Promise(r=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src;setTimeout(()=>r(null),12000);});}
+async function mapToCanvas(ctx,reg,ppm,ox=0,oy=0){
+ if(!mapOn())return false;let z=Math.min(19,zoomFor(1/ppm)+0),R=tileRange(z,reg.x0,reg.y0,reg.x1,reg.y1);
+ while((R.tx1-R.tx0+1)*(R.ty1-R.ty0+1)>220&&z>3){z--;R=tileRange(z,reg.x0,reg.y0,reg.x1,reg.y1);}
+ const M=localMat(m2fMat(z),R.tx0*256,R.ty0*256),n=2**z,jobs=[];
+ for(let ty=R.ty0;ty<=R.ty1;ty++)for(let x=R.tx0;x<=R.tx1;x++){const wx=((x%n)+n)%n;jobs.push(loadImg(Geo.tile(z,wx,ty)).then(img=>({img,x,ty})));}
+ const tiles=await Promise.all(jobs);ctx.save();ctx.globalAlpha=st.geo.op??1;
+ ctx.setTransform(ppm,0,0,ppm,ox-reg.x0*ppm,oy-reg.y0*ppm);ctx.transform(M[0],M[1],M[2],M[3],M[4],M[5]);
+ for(const t of tiles)if(t.img)ctx.drawImage(t.img,(t.x-R.tx0)*256,(t.ty-R.ty0)*256,256.6,256.6);
+ ctx.restore();return true;}
+
+/* ---------- tools: ruler, draw the field on the map, move the map ---------- */
+let tool=null; // {k:'ruler'|'field', pts:[], cur:[x,y]}
+let mapMove=false;
+function setTool(k){tool=tool&&tool.k===k?null:(k?{k,pts:[],cur:null}:null);$('rulerBtn').classList.toggle('on',!!tool&&tool.k==='ruler');
+ if(tool&&tool.k==='ruler')toast(tx('Klik titik mula, kemudian titik akhir. Esc = tutup','Click a start point, then an end point. Esc = close'));
+ if(tool&&tool.k==='field')toast(tx('Klik penjuru 1 padang, kemudian penjuru 2 (sisi lebar), kemudian satu titik di sisi bertentangan','Click field corner 1, then corner 2 (the width side), then a point on the opposite side'));render();}
+function toolSvg(px){
+ let g='';const col='#ffd166',f=12*px;
+ if(tool){const P=tool.pts.length||!tool.done?[...tool.pts]:[...tool.done];if(tool.cur&&tool.pts.length&&P.length<(tool.k==='ruler'?2:3))P.push(tool.cur);
+  for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],d=Math.hypot(b[0]-a[0],b[1]-a[1]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,txt=fmtL(d),w=txt.length*f*.6+f;
+   g+=`<path d="M${fm(a[0])} ${fm(a[1])}L${fm(b[0])} ${fm(b[1])}" stroke="${col}" stroke-width="${fm(2.2*px)}" stroke-dasharray="${fm(6*px)} ${fm(4*px)}"/><rect x="${fm(mx-w/2)}" y="${fm(my-f*.85)}" width="${fm(w)}" height="${fm(f*1.7)}" rx="${fm(f*.4)}" fill="#07040f" stroke="${col}" stroke-width="${fm(px)}"/><text x="${fm(mx)}" y="${fm(my+f*.38)}" font-size="${fm(f)}" text-anchor="middle" fill="${col}" font-weight="800">${txt}</text>`;}
+  if(tool.k==='field'&&P.length===3){const r=fieldFrom(P);if(r){const c=r.corners;g+=`<path d="M${c.map(p=>fm(p[0])+' '+fm(p[1])).join('L')}Z" fill="${col}" fill-opacity=".12" stroke="${col}" stroke-width="${fm(2*px)}"/>`;}}
+  for(const p of P)g+=`<circle cx="${fm(p[0])}" cy="${fm(p[1])}" r="${fm(5*px)}" fill="${col}" stroke="#000" stroke-width="${fm(px)}"/>`;}
+ return`<g pointer-events="none">${g}</g>`;}
+function fieldFrom(P){const[A,B,Cc]=P,ux=B[0]-A[0],uy=B[1]-A[1],w=Math.hypot(ux,uy);if(w<.5)return null;const u=[ux/w,uy/w],nn=[-u[1],u[0]],dp=(Cc[0]-A[0])*nn[0]+(Cc[1]-A[1])*nn[1];if(Math.abs(dp)<.5)return null;
+ const O=dp<0?[A[0]+nn[0]*dp,A[1]+nn[1]*dp]:A,d=Math.abs(dp),phi=Math.atan2(u[1],u[0]);
+ return{O,w,d,phi,corners:[O,[O[0]+u[0]*w,O[1]+u[1]*w],[O[0]+u[0]*w+nn[0]*d,O[1]+u[1]*w+nn[1]*d],[O[0]+nn[0]*d,O[1]+nn[1]*d]]};}
+function applyField(r){ // new field = the drawn rectangle; everything already placed stays on the same spot of the map
+ push();const G=st.geo,ll=f2ll(r.O[0],r.O[1]),c=Math.cos(-r.phi),s=Math.sin(-r.phi),T=(x,y)=>{const dx=x-r.O[0],dy=y-r.O[1];return[dx*c-dy*s,dx*s+dy*c];};
+ for(const it of st.items){const p=T(it.x,it.y);it.x=p[0];it.y=p[1];it.rot=((it.rot-r.phi*180/Math.PI)%360+360)%360;}
+ st.field={w:fm(r.w),d:fm(r.d)};st.geo={...G,lat:ll[0],lng:ll[1],ax:0,ay:0,rot:((G.rot+r.phi*180/Math.PI)%360+360)%360};
+ st.under=null;tool=null;fitField();changed();toast(tx('Padang ikut peta: ','Field from the map: ')+fmtWD(st.field.w,st.field.d));}
+function geoDown(e,w){
+ if(tool){if(e.button!==0)return true;tool.pts.push(w);const need=tool.k==='ruler'?2:3;
+  if(tool.pts.length>=need){if(tool.k==='field'){const r=fieldFrom(tool.pts);if(r)applyField(r);else{tool.pts=[];toast(tx('Terlalu kecil, cuba lagi','Too small, try again'));}}else{tool.done=tool.pts.slice();tool.pts=[];}}
+  render();return true;}
+ const pin=e.target.closest('[data-s360]');if(pin){openPin(pin.dataset.s360);return true;}
+ if(mapMove&&mapOn()&&!RO()&&!e.target.closest('[data-id],[data-h],[data-dim]')){drag={m:'mapmove',ll0:f2ll(w[0],w[1]),pre:snap(),changed:false};return true;}
+ return false;}
+function geoMove(w){ // keep the map point under the finger
+ const G=st.geo,now=f2ll(w[0],w[1]);if(!drag.changed){drag.changed=true;push(drag.pre);}G.lat+=drag.ll0[0]-now[0];G.lng+=drag.ll0[1]-now[1];render();}
+function geoHover(w){if(!tool)return false;tool.cur=w;render();return true;}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(tool||mapMove)){tool=null;mapMove=false;render();renderPanel();syncGeoTools();}});
+
+/* ---------- place the map ---------- */
+function setGeo(lat,lng,keep){const F=st.field;push();const old=st.geo||{};
+ st.geo={lat:+lat,lng:+lng,ax:keep&&old.ax!=null?old.ax:F.w/2,ay:keep&&old.ay!=null?old.ay:F.d/2,rot:old.rot||0,op:old.op??1,on:1};st.under=null;fitField();changed();syncGeoTools();}
+function parseLL(q){q=q.trim();let m=/@(-?\d+\.\d+),(-?\d+\.\d+)/.exec(q)||/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)[, ]+(-?\d+\.\d+)/.exec(q)||/^(-?\d+\.\d+)\s*[, ]\s*(-?\d+\.\d+)$/.exec(q)||/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/.exec(q);return m?[+m[1],+m[2]]:null;}
+async function searchPlace(q){
+ const box=$('geoRes');if(!q.trim())return;const ll=parseLL(q);if(ll){setGeo(ll[0],ll[1]);return;}
+ if(/goo\.gl|maps\.app/.test(q)){box.innerHTML=`<p class="small">${tx('Pautan pendek Google tidak boleh dibaca. Buka pautan itu, salin nombor koordinat (cth. 2.9612, 101.7570) dan tampal di sini.','Short Google links cannot be read. Open the link, copy the coordinates (e.g. 2.9612, 101.7570) and paste them here.')}</p>`;return;}
+ box.innerHTML=`<p class="small">${t('saving').replace('…','')}…</p>`;
+ try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q='+encodeURIComponent(q),{headers:{'Accept-Language':LANG==='en'?'en':'ms,en'}});const a=await r.json();
+  box.innerHTML=a.length?a.map(x=>`<button class="it" data-ga="pick" data-lat="${x.lat}" data-lng="${x.lon}"><i style="background:#22d3ee"></i><div>${esc(x.display_name.split(',').slice(0,3).join(','))}<small>${(+x.lat).toFixed(5)}, ${(+x.lon).toFixed(5)}</small></div></button>`).join(''):`<p class="small">${tx('Tiada hasil. Cuba nama lain, atau tampal koordinat.','No results. Try another name, or paste coordinates.')}</p>`;}
+ catch(e){box.innerHTML=`<p class="small">⚠ ${t('offline')}</p>`;}}
+function mapPanelHtml(){
+ if(RO())return'';const G=st.geo;let h=`<div class="sec" style="margin-top:14px">🗺 ${tx('PETA SEBENAR','REAL MAP')}</div>`;
+ if(!G){h+=`<p class="small">${tx('Letak padang di atas peta satelit sebenar. Saiz kekal tepat (1 m = 1 m di tanah).','Put the field on the real satellite map. Sizes stay true (1 m = 1 m on the ground).')}</p>
+  <div class="row2" style="grid-template-columns:1fr auto"><input id="geoQ" placeholder="${tx('Nama tempat / koordinat / pautan Google Maps','Place name / coordinates / Google Maps link')}"><button class="btn sm" data-ga="search">🔍</button></div><div id="geoRes" style="margin-top:6px"></div>
+  <div class="btns"><button class="btn sm" data-ga="s360">📷 ${tx('Tapak Site360','Site360 site')}</button><button class="btn sm" data-ga="me">📍 ${tx('Lokasi saya','My location')}</button></div>`;}
+ else{h+=`<label class="chk"><input type="checkbox" data-geo="on" ${G.on!==0?'checked':''}> ${tx('Tunjuk peta','Show map')}</label>
+  <div class="f"><label>${tx('Pusing padang pada peta','Turn the field on the map')}</label><div class="row2" style="grid-template-columns:1fr 74px"><input type="range" min="-180" max="180" step="0.5" data-geo="rot" value="${fm(((G.rot+180)%360+360)%360-180)}"><div class="u"><input data-geo="rotn" inputmode="decimal" value="${fm(((G.rot+180)%360+360)%360-180)}"><em>°</em></div></div></div>
+  <div class="f"><label>${t('opacity')}</label><input type="range" min="0.2" max="1" step="0.05" data-geo="op" value="${G.op??1}"></div>
+  <div class="btns"><button class="btn sm ${mapMove?'p':''}" data-ga="move">✋ ${tx('Alih peta','Move map')}</button><button class="btn sm" data-ga="field">📐 ${tx('Lukis padang ikut peta','Draw field from map')}</button></div>
+  <p class="small">${tx('"Lukis padang" = klik 3 titik pada tepi padang sebenar; saiz padang dan arah diambil terus dari peta.','"Draw field" = click 3 points on the real field edge; the size and direction come straight from the map.')}</p>
+  <div class="btns"><button class="btn sm" data-ga="relocate">📍 ${tx('Tukar lokasi','Change place')}</button><button class="btn sm red" data-ga="nomap">${tx('Buang peta','Remove map')}</button></div>
+  <div id="geoReloc" hidden><div class="row2" style="grid-template-columns:1fr auto"><input id="geoQ" placeholder="${tx('Nama tempat / koordinat','Place name / coordinates')}"><button class="btn sm" data-ga="search">🔍</button></div><div id="geoRes" style="margin-top:6px"></div></div>`;}
+ const S=st.s360;h+=`<div class="sec" style="margin-top:14px">📷 SITE360</div>`;
+ if(S)h+=`<div class="cnt"><span>${esc(S.name)}</span><b>${S.pts.length} pin</b></div><label class="chk"><input type="checkbox" data-geo="s360on" ${S.on!==0?'checked':''}> ${tx('Tunjuk pin 360','Show 360 pins')}</label><div class="btns"><button class="btn sm" data-ga="s360">↻ ${tx('Kemas kini / tukar tapak','Refresh / change site')}</button><button class="btn sm red" data-ga="nos360">${tx('Buang','Remove')}</button></div>`;
+ else h+=`<p class="small">${tx('Tunjuk pin foto 360 dari Site360 di atas pelan. Tekan pin untuk buka foto 360 itu.','Show your Site360 360-photo pins on the plan. Tap a pin to open that 360 photo.')}</p><button class="btn sm w" data-ga="s360">📷 ${tx('Sambung tapak Site360','Connect a Site360 site')}</button>`;
+ return h;}
+$('panel').addEventListener('click',e=>{
+ const b=e.target.closest('[data-ga]');if(!b||RO())return;const a=b.dataset.ga;
+ if(a==='search')searchPlace($('geoQ').value);
+ else if(a==='pick')setGeo(b.dataset.lat,b.dataset.lng,!!st.geo);
+ else if(a==='me'){if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>setGeo(p.coords.latitude,p.coords.longitude),()=>toast(tx('Lokasi tidak dapat dibaca','Could not read the location')),{enableHighAccuracy:true,timeout:10000});}
+ else if(a==='move'){mapMove=!mapMove;syncGeoTools();renderPanel();if(mapMove)toast(tx('Seret peta supaya padang duduk di tempat sebenar. Esc = siap','Drag the map so the field sits in the right place. Esc = done'));}
+ else if(a==='field')setTool('field');
+ else if(a==='relocate'){$('geoReloc').hidden=false;$('geoQ').focus();}
+ else if(a==='nomap'){push();st.geo=null;mapMove=false;changed();syncGeoTools();}
+ else if(a==='s360')pickS360();
+ else if(a==='nos360'){push();st.s360=null;changed();}});
+$('panel').addEventListener('keydown',e=>{if(e.target.id==='geoQ'&&e.key==='Enter'){e.preventDefault();searchPlace(e.target.value);}});
+function rotGeo(v){const G=st.geo;if(!G||!isFinite(v))return;const c=[cam.x,cam.y],ll=f2ll(c[0],c[1]);G.ax=c[0];G.ay=c[1];G.lat=ll[0];G.lng=ll[1];G.rot=((v%360)+360)%360;render();}
+$('panel').addEventListener('input',e=>{const el=e.target,k=el.dataset.geo;if(!k||!st.geo||RO())return;
+ if(k==='rot'){rotGeo(num(el.value));const n=document.querySelector('[data-geo="rotn"]');if(n)n.value=el.value;}
+ else if(k==='op'){st.geo.op=clamp(num(el.value),.1,1);render();}});
+$('panel').addEventListener('change',e=>{const el=e.target,k=el.dataset.geo;if(!k||RO())return;
+ if(k==='on'){push();st.geo.on=el.checked?1:0;changed();syncGeoTools();}
+ else if(k==='s360on'){push();st.s360.on=el.checked?1:0;changed();}
+ else if(k==='rotn'){push();rotGeo(num(el.value));changed();}
+ else if(k==='rot'||k==='op'){push();changed();}});
+function syncGeoTools(){$('mapBtn').hidden=!st.geo;$('mapBtn').classList.toggle('on',mapOn());$('s360Btn').hidden=!st.s360;$('s360Btn').classList.toggle('on',!!(st.s360&&st.s360.on!==0));$('stage').classList.toggle('mapmove',mapMove);}
+$('rulerBtn').onclick=()=>setTool('ruler');
+$('mapBtn').onclick=()=>{if(!st.geo)return;st.geo.on=st.geo.on===0?1:0;changed();syncGeoTools();};
+$('s360Btn').onclick=()=>{if(!st.s360)return;st.s360.on=st.s360.on===0?1:0;changed();syncGeoTools();};
+
+/* ---------- Site360 (same Supabase project and same web address, so the Site360 login is shared) ---------- */
+const S360={url:'https://bkjsprihnjauwkwvikao.supabase.co',key:'sb_publishable_OteYDXojTIvCY7cC8TTX1g_jb6EdWqZ',sk:'sb-bkjsprihnjauwkwvikao-auth-token',page:location.origin+'/site360/'};
+async function s360Token(){
+ let s=null;try{s=JSON.parse(localStorage.getItem(S360.sk)||'null');}catch(e){}
+ if(!s||!s.access_token)return null;
+ if(s.expires_at&&s.expires_at*1000<Date.now()+60000){
+  try{const r=await fetch(S360.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:S360.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})});
+   if(!r.ok)return null;const n=await r.json();if(!n.expires_at&&n.expires_in)n.expires_at=Math.floor(Date.now()/1000)+n.expires_in;localStorage.setItem(S360.sk,JSON.stringify(n));s=n;}catch(e){return null;}}
+ return s.access_token;}
+async function s360Get(path){const tk=await s360Token();if(!tk){const e=new Error('login');e.code='login';throw e;}
+ const r=await fetch(S360.url+'/rest/v1/'+path,{headers:{apikey:S360.key,Authorization:'Bearer '+tk}});if(!r.ok){const e=new Error(await r.text());e.code=r.status;throw e;}return r.json();}
+async function pickS360(){
+ modal(`<h2>📷 Site360</h2><p class="small">${t('saving').replace('…','')}…</p>`);
+ let sites;try{sites=await s360Get('sites?select=id,name,visit_date,share_token&order=visit_date.desc.nullslast');}
+ catch(e){modal(`<h2>📷 Site360</h2><p>${e.code==='login'?tx('Log masuk Site360 dahulu dalam pelayar ini, kemudian tekan butang ini sekali lagi.','Sign in to Site360 in this browser first, then press this button again.'):'⚠ '+esc(e.message).slice(0,200)}</p><div class="btns"><a class="btn p" href="${S360.page}" target="_blank" rel="noopener">${tx('Buka Site360','Open Site360')}</a><button class="btn" data-close="1">${t('close')}</button></div>`);return;}
+ modal(`<h2>📷 ${tx('Pilih tapak Site360','Pick a Site360 site')}</h2><div class="plans">${sites.map(s=>`<div class="it" data-site="${s.id}"><i style="background:#ff3da5"></i><div>${esc(s.name)}<small>${s.visit_date||''}${s.share_token?' · '+tx('ada pautan kongsi','has a share link'):''}</small></div></div>`).join('')||`<p class="small">${tx('Tiada tapak.','No sites.')}</p>`}</div><p class="small">${tx('Pelan ini akan simpan tajuk dan kedudukan pin sahaja. Foto 360 kekal dalam Site360: orang yang buka pelan guna pautan kongsi Site360 (mereka beri emel).','This plan keeps only the pin titles and places. The 360 photos stay in Site360: people opening the plan use the Site360 share link (they give an email).')}</p><div class="btns"><button class="btn" data-close="1">${t('close')}</button></div>`,box=>{
+  box.addEventListener('click',async e=>{const it=e.target.closest('[data-site]');if(!it)return;const s=sites.find(x=>x.id===it.dataset.site);
+   try{const ph=await s360Get('photos?select=id,title,lat,lng,heading&site_id=eq.'+s.id+'&lat=not.is.null&order=created_at');
+    push();st.s360={site:s.id,name:s.name,share:s.share_token||null,on:1,pts:ph.map(p=>({id:p.id,t:p.title||'360',lat:p.lat,lng:p.lng,h:p.heading||0}))};
+    if(!st.geo&&ph.length){const la=ph.reduce((a,p)=>a+p.lat,0)/ph.length,ln=ph.reduce((a,p)=>a+p.lng,0)/ph.length;closeModal();setGeo(la,ln);}else{closeModal();changed();}
+    syncGeoTools();toast(`📷 ${s.name}: ${ph.length} pin`);}catch(er){toast('⚠ '+(er.message||'').slice(0,120));}});});}
+function pinsSvg(px){
+ const S=st.s360;if(!S||S.on===0||!st.geo)return'';let g='';const r=7*px,f=11*px,showT=px<.35;
+ for(const p of S.pts){const[x,y]=ll2f(p.lat,p.lng);
+  g+=`<g data-s360="${esc(p.id)}" style="cursor:pointer"><circle cx="${fm(x)}" cy="${fm(y)}" r="${fm(r*1.9)}" fill="#000" fill-opacity="0"/><circle cx="${fm(x)}" cy="${fm(y)}" r="${fm(r)}" fill="#ff3da5" stroke="#fff" stroke-width="${fm(2*px)}"/><circle cx="${fm(x)}" cy="${fm(y)}" r="${fm(r*.4)}" fill="#fff"/>${showT?`<text x="${fm(x)}" y="${fm(y-r*1.6)}" font-size="${fm(f)}" text-anchor="middle" fill="#fff" font-weight="700" paint-order="stroke" stroke="#07040f" stroke-width="${fm(3*px)}" pointer-events="none">${esc(p.t)}</text>`:''}</g>`;}
+ return g;}
+function pinUrl(p){const S=st.s360;return{team:`${S360.page}?photo=${p.id}#/site/${S.site}`,guest:S.share?`${S360.page}?photo=${p.id}#/share/${S.share}`:null};}
+function openPin(id){const S=st.s360,p=S&&S.pts.find(x=>x.id===id);if(!p)return;const u=pinUrl(p);let logged=false;try{logged=!!JSON.parse(localStorage.getItem(S360.sk)||'null');}catch(e){}
+ const main=logged?u.team:(u.guest||u.team);
+ modal(`<h2>📷 ${esc(p.t)}</h2><p class="small">${esc(S.name)} · ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}</p><div class="btns"><a class="btn p" href="${esc(main)}" target="_blank" rel="noopener">↗ ${tx('Buka foto 360','Open 360 photo')}</a>${logged&&u.guest?`<a class="btn" href="${esc(u.guest)}" target="_blank" rel="noopener">${tx('Pautan tetamu','Guest link')}</a>`:''}<button class="btn" data-close="1">${t('close')}</button></div>${!logged&&!u.guest?`<p class="small">${tx('Pemilik belum buat pautan kongsi Site360 untuk tapak ini, jadi foto hanya boleh dibuka oleh pasukan Site360.','The owner has not made a Site360 share link for this site, so only the Site360 team can open the photo.')}</p>`:''}`);}
+function pins3D(){const S=st.s360;if(!S||S.on===0||!st.geo)return[];return S.pts.map(p=>{const[x,y]=ll2f(p.lat,p.lng);return{x,y,t:p.t};});}
+/* 3D ground made from the map (cached until the map or the field changes) */
+let groundKey='',groundJob=null;
+async function ground3D(vw){
+ if(!mapOn()){if(groundKey){groundKey='';vw.setGround(null);}return;}
+ const F=st.field,G=st.geo,m=Math.max(60,Math.max(F.w,F.d)*.6),reg={x0:-m,y0:-m,x1:F.w+m,y1:F.d+m},key=[G.lat,G.lng,G.ax,G.ay,G.rot,G.op,F.w,F.d].join('|');
+ if(key===groundKey)return;groundKey=key;
+ const W=reg.x1-reg.x0,H=reg.y1-reg.y0,ppm=Math.min(3.3,4096/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*ppm);c.height=Math.round(H*ppm);
+ const ctx=c.getContext('2d');ctx.fillStyle='#6f8a5a';ctx.fillRect(0,0,c.width,c.height);
+ const job=groundJob=mapToCanvas(ctx,reg,ppm);await job;if(groundJob!==job||groundKey!==key)return;vw.setGround(c,reg);}

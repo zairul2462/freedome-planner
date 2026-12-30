@@ -122,3 +122,5 @@ body.ro main{grid-template-columns:minmax(0,1fr) 300px}
  .mini{width:min(70vw,300px);height:190px}
  .menu{left:8px}
 }
+
+.stage.mapmove #s2d{cursor:grab}

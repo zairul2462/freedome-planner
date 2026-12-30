@@ -52,13 +52,16 @@
  <p class="small" data-t="addHint"></p>
 </aside>
 <div class="stage" id="stage">
- <svg id="s2d" role="img" aria-label="Plan"></svg>
+ <svg id="s2d" role="img" aria-label="Plan"><g id="mapG"></g><g id="mainG"></g></svg>
  <div class="hint" id="hint" data-t="hint"></div>
  <div class="tool" id="tool">
   <button id="zOut">−</button><button id="zPct">100%</button><button id="zIn">+</button>
   <button id="fitBtn">⤢ <span data-t="fit"></span></button>
   <button id="snapBtn" class="ed">▦ <span data-t="grid"></span></button>
   <button id="dimBtn">↔ <span data-t="dims"></span>: <b id="dimMode"></b></button>
+  <button id="rulerBtn">📏 <span data-t="ruler"></span></button>
+  <button id="mapBtn" hidden>🗺 <span data-t="map"></span></button>
+  <button id="s360Btn" hidden>📷 360</button>
   <button id="prevBtn">◰ <span data-t="preview3d"></span></button>
  </div>
  <div class="scale" id="scale"><i></i><span></span></div>
@@ -85,5 +88,6 @@
 <script src="catalog.js"></script>
 <script src="cloud.js"></script>
 <script src="app.js"></script>
+<script src="geo.js"></script>
 </body>
 </html>

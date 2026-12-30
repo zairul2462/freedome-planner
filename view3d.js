@@ -14,7 +14,7 @@ export function createViewer(){
  const ctr=new OrbitControls(cam,renderer.domElement);ctr.enableDamping=true;ctr.dampingFactor=.12;ctr.maxPolarAngle=Math.PI*.495;ctr.screenSpacePanning=false;
  scene.add(new THREE.HemisphereLight('#ffffff','#5a6b45',1.15));
  const sun=new THREE.DirectionalLight('#fff6e8',2.1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;scene.add(sun,sun.target);
- const root=new THREE.Group(),lblG=new THREE.Group();scene.add(root,lblG);
+ const root=new THREE.Group(),lblG=new THREE.Group(),groundG=new THREE.Group();scene.add(root,lblG,groundG);
  let host=null,obs=null,running=false,labels=true,lastKey='',raf=0;
  const mats=new Map();
  const mat=(col,o={})=>{const k=col+JSON.stringify(o);if(!mats.has(k))mats.set(k,new THREE.MeshStandardMaterial({color:new THREE.Color(col),roughness:.85,metalness:0,...o}));return mats.get(k);};
@@ -48,11 +48,11 @@ export function createViewer(){
   g.strokeStyle='rgba(255,255,255,.45)';g.lineWidth=5;g.strokeRect(0,0,512,512);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
  function clear(){for(const G of[root,lblG]){G.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&!([...mats.values()].includes(o.material))){if(o.material.map)o.material.map.dispose();o.material.dispose();}});G.clear();}}
 
- function build(st){
-  clear();const F=st.field,CAT=window.CATALOG,cx=F.w/2,cz=F.d/2;
+ function build(st,ex={}){
+  clear();const onMap=!!ex.map;const F=st.field,CAT=window.CATALOG,cx=F.w/2,cz=F.d/2;
   const outer=new THREE.Mesh(new THREE.PlaneGeometry(F.w+600,F.d+600),new THREE.MeshStandardMaterial({color:'#7d9a62',roughness:1}));outer.rotation.x=-Math.PI/2;outer.position.set(cx,-.02,cz);outer.receiveShadow=true;root.add(outer);
   const gt=gridTex();gt.repeat.set(F.w/10,F.d/10);
-  const field=new THREE.Mesh(new THREE.PlaneGeometry(F.w,F.d),new THREE.MeshStandardMaterial({map:gt,roughness:1,transparent:!!(st.under&&st.under.src),opacity:st.under&&st.under.src?.35:1}));field.rotation.x=-Math.PI/2;field.position.set(cx,0,cz);field.receiveShadow=true;root.add(field);
+  const field=new THREE.Mesh(new THREE.PlaneGeometry(F.w,F.d),new THREE.MeshStandardMaterial({map:gt,roughness:1,transparent:!!((st.under&&st.under.src)||onMap),opacity:onMap?.22:st.under&&st.under.src?.35:1,depthWrite:!onMap}));field.rotation.x=-Math.PI/2;field.position.set(cx,onMap?.015:0,cz);field.receiveShadow=true;root.add(field);
   if(st.under&&st.under.src){const U=st.under,h=U.w/U.ar,tx=new THREE.TextureLoader().load(U.src);tx.colorSpace=THREE.SRGBColorSpace;
    const m=new THREE.Mesh(new THREE.PlaneGeometry(U.w,h),new THREE.MeshStandardMaterial({map:tx,transparent:true,opacity:Math.min(1,U.op+.2),roughness:1,depthWrite:false}));m.rotation.x=-Math.PI/2;m.rotation.z=-(U.rot||0)*DEG;m.position.set(U.x+U.w/2,-.01,U.y+h/2);m.receiveShadow=true;root.add(m);}
   for(const it of st.items){
@@ -93,6 +93,8 @@ fas.position.set(0,H-fh/2,hd+.01);g.add(fas);const back=box(fw,fh,.03,mat(c),0,H
     default:g.add(box(it.w,Math.max(H,.05),it.d,mat(c)));if(name&&d.own)sprite(name,...top(Math.max(H,.05)+.8).toArray(),.7);
    }
   }
+  for(const p of ex.pins||[]){const m=mat('#ff3da5',{emissive:new THREE.Color('#ff3da5'),emissiveIntensity:.5});const cn=new THREE.Mesh(new THREE.ConeGeometry(.3,1.4,16),m);cn.rotation.x=Math.PI;cn.position.set(p.x,.7,p.y);const sp=new THREE.Mesh(new THREE.SphereGeometry(.45,16,12),m);sp.position.set(p.x,1.75,p.y);root.add(cn,sp);sprite('📷 '+p.t,p.x,2.7,p.y,.55,'#fff','rgba(255,61,165,.85)');}
+
   lblG.visible=labels;
   const R=Math.max(F.w,F.d);sun.position.set(cx-R*.4,R*.9,cz+R*.6);sun.target.position.set(cx,0,cz);
   const sc=sun.shadow.camera;sc.left=-R*.8;sc.right=R*.8;sc.top=R*.8;sc.bottom=-R*.8;sc.near=1;sc.far=R*3;sc.updateProjectionMatrix();
@@ -106,8 +108,14 @@ fas.position.set(0,H-fh/2,hd+.01);g.add(fas);const back=box(fw,fh,.03,mat(c),0,H
   cam.updateProjectionMatrix();ctr.update();}
  const _build=build;let fieldNow={w:100,d:60};
  function lastField(){return fieldNow;}
+ function setGround(canvas,reg){
+  groundG.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map)o.material.map.dispose();o.material.dispose();}});groundG.clear();
+  if(!canvas)return;
+  const tx=new THREE.CanvasTexture(canvas);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=8;
+  const w=reg.x1-reg.x0,h=reg.y1-reg.y0,m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:tx,roughness:1}));
+  m.rotation.x=-Math.PI/2;m.position.set((reg.x0+reg.x1)/2,0,(reg.y0+reg.y1)/2);m.receiveShadow=true;groundG.add(m);}
  return{
-  build(st){fieldNow={...st.field};_build(st);},
+  build(st,ex){fieldNow={...st.field};_build(st,ex);},setGround,
   mount,unmount,preset,
   toggleLabels(){labels=!labels;lblG.visible=labels;return labels;},
   shot(){renderer.render(scene,cam);return renderer.domElement.toDataURL('image/png');}

@@ -164,19 +164,19 @@ function scene(sc,live){
  if(U&&U.src){const h=U.w/U.ar,cx=U.x+U.w/2,cy=U.y+h/2,mv=live&&!U.lock&&!RO();
   g+=`<image href="${U.src}" x="${fm(U.x)}" y="${fm(U.y)}" width="${fm(U.w)}" height="${fm(h)}" preserveAspectRatio="none" opacity="${U.op}" transform="rotate(${U.rot||0} ${fm(cx)} ${fm(cy)})"${mv?' data-under="1" style="cursor:move"':' pointer-events="none"'}/>`;
   if(mv)g+=`<rect x="${fm(U.x)}" y="${fm(U.y)}" width="${fm(U.w)}" height="${fm(h)}" fill="none" stroke="#ffd166" stroke-width="${fm(2*px)}" stroke-dasharray="${fm(8*px)} ${fm(4*px)}" transform="rotate(${U.rot||0} ${fm(cx)} ${fm(cy)})" pointer-events="none"/>`;}
- g+=`<g pointer-events="none"><rect width="${F.w}" height="${F.d}" fill="#2f5a2c" fill-opacity="${U&&U.src?.18:1}"/>`;
+ g+=`<g pointer-events="none"><rect width="${F.w}" height="${F.d}" fill="#2f5a2c" fill-opacity="${(U&&U.src)||mapOn()?.1:1}"/>`;
  if(base*sc>=6)g+=`<rect width="${F.w}" height="${F.d}" fill="url(#gm)"/>`;
  g+=`<rect width="${F.w}" height="${F.d}" fill="url(#gM)"/><rect width="${F.w}" height="${F.d}" fill="none" stroke="#9be37f" stroke-width="${fm(2*px)}"/>`;
  const f=13*px;g+=`<text x="${fm(F.w/2)}" y="${fm(-f*.9)}" font-size="${fm(f)}" text-anchor="middle" fill="#d9d0f5" font-weight="700">${fmtL(F.w)}</text><text transform="translate(${fm(-f*.9)} ${fm(F.d/2)}) rotate(-90)" font-size="${fm(f)}" text-anchor="middle" fill="#d9d0f5" font-weight="700">${fmtL(F.d)}</text></g>`;
  const bad=findBad(),ord=st.items.map((it,i)=>[layer(it),i,it]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
  for(const o of ord)g+=drawItem(o[2],px,bad.has(o[2].id));
- g+=dimsSvg(sc);
- if(live){g+=gapSvg(px)+selSvg(px);
+ g+=dimsSvg(sc)+pinsSvg(px);
+ if(live){g+=gapSvg(px)+selSvg(px)+toolSvg(px);
   if(drag&&drag.m==='box'){const a=drag.a,b=drag.b;g+=`<rect x="${fm(Math.min(a[0],b[0]))}" y="${fm(Math.min(a[1],b[1]))}" width="${fm(Math.abs(a[0]-b[0]))}" height="${fm(Math.abs(a[1]-b[1]))}" fill="rgba(34,211,238,.1)" stroke="#22d3ee" stroke-width="${fm(px)}" pointer-events="none"/>`;}
   if(cal)for(const p of cal.pts)g+=`<circle cx="${fm(p[0])}" cy="${fm(p[1])}" r="${fm(6*px)}" fill="#ffd166" stroke="#000" stroke-width="${fm(px)}" pointer-events="none"/>`;}
  return g;}
 function stageSize(){const r=svg.getBoundingClientRect();return{W:r.width||800,H:r.height||600,L:r.left,T:r.top};}
-function render(){const{W,H}=stageSize();svg.setAttribute('viewBox',`${fm(cam.x-W/2/cam.s)} ${fm(cam.y-H/2/cam.s)} ${fm(W/cam.s)} ${fm(H/cam.s)}`);svg.innerHTML=scene(cam.s,true);
+function render(){const{W,H}=stageSize();svg.setAttribute('viewBox',`${fm(cam.x-W/2/cam.s)} ${fm(cam.y-H/2/cam.s)} ${fm(W/cam.s)} ${fm(H/cam.s)}`);$('mainG').innerHTML=scene(cam.s,true);drawMap();
  $('zPct').textContent=Math.round(cam.s/8*100)+'%';
  const target=110/cam.s,unitM=UNIT==='ft'?1/FT:1;let v=1;for(const n of[1,2,5,10,20,50,100,200,500,1000]){if(n*unitM<=target)v=n;}
  $('scale').querySelector('i').style.width=fm(v*unitM*cam.s)+'px';$('scale').querySelector('span').textContent=v+' '+uName();}
@@ -185,7 +185,7 @@ function worldOf(e){const{W,H,L,T}=stageSize();return[cam.x+(e.clientX-L-W/2)/ca
 function zoomAt(f,cx,cy){const{W,H,L,T}=stageSize(),sx=cx-L-W/2,sy=cy-T-H/2,wx=cam.x+sx/cam.s,wy=cam.y+sy/cam.s;cam.s=clamp(cam.s*f,.3,400);cam.x=wx-sx/cam.s;cam.y=wy-sy/cam.s;render();}
 
 /* ================= history + saving ================= */
-const snap=()=>JSON.stringify({name:st.name,field:st.field,items:st.items,groups:st.groups,lib:st.lib});
+const snap=()=>JSON.stringify({name:st.name,field:st.field,items:st.items,groups:st.groups,lib:st.lib,geo:st.geo||null,s360:st.s360||null});
 function push(pre){hist.push(pre||snap());if(hist.length>100)hist.shift();redoS=[];}
 function restore(s){const o=JSON.parse(s);Object.assign(st,o);sel=new Set([...sel].filter(id=>byId(id)));if(selG&&!st.groups.find(g=>g.id===selG))selG=null;}
 function undo(){if(RO()||!hist.length)return;redoS.push(snap());restore(hist.pop());changed();}
@@ -271,6 +271,7 @@ svg.addEventListener('pointerdown',e=>{
  if(ptrs.size>2)return;
  const w=worldOf(e),ro=RO();
  if(cal){cal.pts.push(w);if(cal.pts.length===1){toast(t('calP2'));render();return;}finishCal();return;}
+ if(geoDown(e,w))return;
  const hh=e.target.closest('[data-h]'),dm=e.target.closest('[data-dim]'),gi=e.target.closest('[data-id]'),un=e.target.closest('[data-under]');
  if(e.button===1){drag={m:'pan',c0:[e.clientX,e.clientY],cam0:{x:cam.x,y:cam.y}};return;}
  if(!ro&&hh){const it=byId([...sel][0]);if(!it)return;const pre=snap();
@@ -293,6 +294,7 @@ svg.addEventListener('pointerdown',e=>{
  drag={m:'pan',c0:[e.clientX,e.clientY],cam0:{x:cam.x,y:cam.y},click:true};
 });
 svg.addEventListener('pointermove',e=>{
+ if(tool&&!ptrs.size){geoHover(worldOf(e));return;}
  if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
  if(pinch&&ptrs.size>=2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
   const{W,H,L,T}=stageSize(),s0=pinch.s,sx0=pinch.m[0]-L-W/2,sy0=pinch.m[1]-T-H/2,wx=pinch.c.x+sx0/s0,wy=pinch.c.y+sy0/s0;
@@ -322,6 +324,7 @@ svg.addEventListener('pointermove',e=>{
    if(drag.ot==='i'){const it=byId(drag.oid);if(!it)return;const[lx,ly]=toL(it,w[0],w[1]);it.dim=it.dim||{on:1};if(drag.which==='a')it.dim.a=-ly-it.d/2;else it.dim.b=-lx-it.w/2;}
    else{const g=st.groups.find(x=>x.id===drag.oid);if(!g)return;const b=unionBox(g.ids.map(byId).filter(Boolean).map(aabb));g.dim=g.dim||{on:1};if(drag.which==='a')g.dim.a=b.y0-w[1];else g.dim.b=b.x0-w[0];}
    render();return;}
+  case 'mapmove':geoMove(w);return;
   case 'under':{mark();st.under.x=drag.u0[0]+w[0]-drag.w0[0];st.under.y=drag.u0[1]+w[1]-drag.w0[1];render();return;}
  }
 });
@@ -425,7 +428,8 @@ function renderPanel(){
   h+=`<div class="sec">${t('secPlan')}</div><div class="f"><label>${t('planName')}</label><input data-p="name" value="${esc(st.name)}" ${dis} maxlength="80"></div>`;
   h+=`<div class="row2">${uIn('fw',F.w,t('field')+' · '+t('width'))}${uIn('fd',F.d,t('field')+' · '+t('depth'))}</div>`;
   if(ro)h+=`<p class="small">👁 ${t('viewOnly')}</p>`;
-  else{h+=`<div class="sec" style="margin-top:14px">${t('secUnder')}</div>`;
+  h+=mapPanelHtml();
+  if(!ro&&!st.geo){h+=`<div class="sec" style="margin-top:14px">${t('secUnder')}</div>`;
    if(!U||!U.src)h+=`<p class="small">${t('underHelp')}</p><button class="btn w" data-a="upload">🛰 ${t('upload')}</button>`;
    else h+=`${uIn('uw',U.w,t('imgWidth'))}<div class="f"><label>${t('opacity')}</label><input type="range" min="0.1" max="1" step="0.05" data-u="op" value="${U.op}"></div><div class="f"><label>${t('rot')}</label><div class="u"><input data-u="rot" inputmode="numeric" value="${fm(U.rot||0)}"><em>°</em></div></div>
     <div class="btns"><button class="btn sm" data-a="calib">📏 ${t('calib')}</button><button class="btn sm" data-a="lockimg">${U.lock?'✋ '+t('moveImg'):'🔒 '+t('lockImg')}</button></div><div class="btns"><button class="btn sm" data-a="upload">🛰 ${t('upload')}</button><button class="btn sm red" data-a="rmimg">${t('removeImg')}</button></div>`;}}
@@ -491,13 +495,14 @@ function renderCount(){
 /* ================= 3D ================= */
 let V=null,v3T=null;
 async function viewer(){if(V)return V;try{const m=await import('./view3d.js');V=m.createViewer();}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
-function upd3D(){if(!V||(view!=='3d'&&!showMini))return;clearTimeout(v3T);v3T=setTimeout(()=>V.build(st),200);}
+function build3D(){if(!V)return;V.build(st,{pins:pins3D(),map:mapOn()});ground3D(V);}
+function upd3D(){if(!V||(view!=='3d'&&!showMini))return;clearTimeout(v3T);v3T=setTimeout(build3D,200);}
 async function setView(v){
  view=v;document.querySelectorAll('#segView button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  $('v3').hidden=v!=='3d';
- if(v==='3d'){const vw=await viewer();vw.mount($('v3c'));vw.build(st);}
- else{if(V){if(showMini){V.mount($('mini3d'));V.build(st);}else V.unmount();}render();}}
-async function toggleMini(on){showMini=on;$('mini').hidden=!on;$('prevBtn').classList.toggle('on',on);if(on&&view==='2d'){const vw=await viewer();vw.mount($('mini3d'));vw.build(st);}else if(!on&&V&&view==='2d')V.unmount();}
+ if(v==='3d'){const vw=await viewer();vw.mount($('v3c'));build3D();}
+ else{if(V){if(showMini){V.mount($('mini3d'));build3D();}else V.unmount();}render();}}
+async function toggleMini(on){showMini=on;$('mini').hidden=!on;$('prevBtn').classList.toggle('on',on);if(on&&view==='2d'){const vw=await viewer();vw.mount($('mini3d'));build3D();}else if(!on&&V&&view==='2d')V.unmount();}
 $('segView').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v);});
 $('prevBtn').onclick=()=>toggleMini(!showMini);$('miniX').onclick=()=>toggleMini(false);$('miniFull').onclick=()=>setView('3d');$('back2d').onclick=()=>setView('2d');
 document.querySelector('.v3bar').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b&&V)V.preset(b.dataset.p);});
@@ -519,8 +524,8 @@ $('segLang').addEventListener('click',e=>{const b=e.target.closest('button');if(
 $('undoBtn').onclick=undo;$('redoBtn').onclick=redo;
 $('mobAdd').onclick=()=>{$('left').classList.toggle('open');$('right').classList.remove('open');};
 $('mobPanel').onclick=()=>{$('right').classList.toggle('open');$('left').classList.remove('open');};
-function refreshAll(){syncTools();render();renderPanel();renderCount();renderPal();upd3D();$('planName').textContent=st.name;}
-const _changed=changed;changed=function(){_changed();syncTools();};
+function refreshAll(){syncTools();syncGeoTools();render();renderPanel();renderCount();renderPal();upd3D();$('planName').textContent=st.name;}
+const _changed=changed;changed=function(){_changed();syncTools();syncGeoTools();};
 function toast(msg){const el=$('toast');el.textContent=msg;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,3200);}
 
 /* menu */
@@ -574,8 +579,8 @@ $('pngBtn').onclick=async()=>{
  if(view==='3d'&&V){const url=V.shot();dl(url,'png');return;}
  const F=st.field,m=Math.max(F.w,F.d)*.06+4,W=2400,sc=W/(F.w+2*m),Hh2=Math.round((F.d+2*m)*sc),head=120;
  const inner=scene(sc,false),title=esc(st.name),sub=esc((LANG==='en'?'Top view':'Pandangan atas')+' · '+fmtWD(F.w,F.d)+' · '+new Date().toLocaleDateString(LANG==='en'?'en-GB':'ms-MY'));
- const doc=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${Hh2+head}" viewBox="0 0 ${W} ${Hh2+head}" font-family="Inter,Segoe UI,Arial,sans-serif"><rect width="100%" height="100%" fill="#0d0820"/><text x="48" y="62" font-size="42" font-weight="800" fill="#ffffff">${title}</text><text x="48" y="100" font-size="24" fill="#b9addb">${sub}</text><text x="${W-48}" y="70" font-size="30" font-weight="900" fill="#7df3ff" text-anchor="end" letter-spacing="4">FREEDOME PLANNER</text><svg x="0" y="${head}" width="${W}" height="${Hh2}" viewBox="${fm(-m)} ${fm(-m)} ${fm(F.w+2*m)} ${fm(F.d+2*m)}">${inner}</svg></svg>`;
- const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=W;c.height=Hh2+head;c.getContext('2d').drawImage(img,0,0);dl(c.toDataURL('image/png'),'png');};
+ const doc=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${Hh2+head}" viewBox="0 0 ${W} ${Hh2+head}" font-family="Inter,Segoe UI,Arial,sans-serif"><rect width="100%" height="${head}" fill="#0d0820"/><text x="48" y="62" font-size="42" font-weight="800" fill="#ffffff">${title}</text><text x="48" y="100" font-size="24" fill="#b9addb">${sub}</text><text x="${W-48}" y="70" font-size="30" font-weight="900" fill="#7df3ff" text-anchor="end" letter-spacing="4">FREEDOME PLANNER</text><svg x="0" y="${head}" width="${W}" height="${Hh2}" viewBox="${fm(-m)} ${fm(-m)} ${fm(F.w+2*m)} ${fm(F.d+2*m)}">${inner}</svg></svg>`;
+ const img=new Image();img.onload=async()=>{const c=document.createElement('canvas');c.width=W;c.height=Hh2+head;const x=c.getContext('2d');x.fillStyle='#0d0820';x.fillRect(0,0,W,Hh2+head);if(mapOn()){toast(t('saving'));await mapToCanvas(x,{x0:-m,y0:-m,x1:F.w+m,y1:F.d+m},sc,0,head);}x.drawImage(img,0,0);try{dl(c.toDataURL('image/png'),'png');}catch(e){toast('⚠ PNG');}};
  img.onerror=()=>toast('⚠ PNG');img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(doc);};
 function dl(url,ext){const a=document.createElement('a');a.href=url;a.download=(st.name||'plan').replace(/[^\w\- ]+/g,'').trim()+'.'+ext;a.click();}
 
@@ -598,7 +603,7 @@ function demoPlan(){
  p.items=I;p.groups=[{id:uid(),n:'Pagoda',ids:pg,dim:{on:1}},{id:uid(),n:'Food truck',ids:ft,dim:{on:1}}];return p;}
 
 /* ================= start ================= */
-(async function start(){
+async function start(){
  applyI18n();
  const m=/#p=([0-9a-f-]{36})\.([0-9a-f]{20,})/i.exec(location.hash);
  if(m){const id=m[1],key=m[2],e=idx().find(x=>x.cloud&&x.cloud.id===id);
@@ -611,6 +616,7 @@ function demoPlan(){
   if(cur&&localStorage.getItem('fp_p_'+cur)){await openPid(cur);}
   else{pid='L'+uid();loadData(demoPlan());saveLocal();setStatus('✓ '+t('localOnly'),'ok');}}
  requestAnimationFrame(()=>{fitField();refreshAll();});
-})();
+}
+document.addEventListener('DOMContentLoaded',start);
 window.addEventListener('beforeunload',e=>{if(pendingSave){saveLocal();}});
 if(/[?&]view=3d/.test(location.search))setTimeout(()=>setView('3d'),300);
