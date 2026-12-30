@@ -7,6 +7,8 @@ const CATALOG={
  mq10x20:{cat:'tent',kind:'marquee',n:{bm:'Marquee',en:'Marquee'},w:20,d:10,col:'#f2edff',h:3,host:1,grp:'marquee'},
  mq15x30:{cat:'tent',kind:'marquee',n:{bm:'Marquee',en:'Marquee'},w:30,d:15,col:'#f2edff',h:3.5,host:1,grp:'marquee'},
  mq20x30:{cat:'tent',kind:'marquee',n:{bm:'Marquee',en:'Marquee'},w:30,d:20,col:'#f2edff',h:3.5,host:1,grp:'marquee'},
+ mqp10:{cat:'tent',kind:'marquee',n:{bm:'Marquee + platform',en:'Marquee + platform'},w:10,d:10,col:'#f2edff',h:3,host:1,grp:'marquee',plat:.15,sw:0},
+ mqp20:{cat:'tent',kind:'marquee',n:{bm:'Marquee + platform',en:'Marquee + platform'},w:20,d:10,col:'#f2edff',h:3,host:1,grp:'marquee',plat:.15,sw:0},
  mqpw:{cat:'tent',kind:'marquee',n:{bm:'Marquee + platform + dinding',en:'Marquee + platform + walls'},w:20,d:10,col:'#f2edff',h:3,host:1,grp:'marquee',plat:.15,sw:1},
  ar6:{cat:'tent',kind:'arabian',n:{bm:'Arabian',en:'Arabian'},w:6,d:6,col:'#ffe7b0',h:2.6,host:1,grp:'peak'},
  ar10:{cat:'tent',kind:'arabian',n:{bm:'Arabian',en:'Arabian'},w:10,d:10,col:'#ffe7b0',h:2.8,host:1,grp:'peak'},

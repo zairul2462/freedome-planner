@@ -617,6 +617,7 @@ async function toggleMini(on){showMini=on;$('mini').hidden=!on;$('prevBtn').clas
 $('segView').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v);});
 $('prevBtn').onclick=()=>toggleMini(!showMini);$('miniX').onclick=()=>toggleMini(false);$('miniFull').onclick=()=>setView('3d');$('back2d').onclick=()=>setView('2d');
 document.querySelector('.v3bar').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b&&V)V.preset(b.dataset.p);});
+$('roofBtn').onclick=()=>{if(!V)return;const off=V.toggleRoofs();$('roofBtn').classList.toggle('on',off);$('roofBtn').textContent=off?(LANG==='en'?'Show roof':'Tunjuk bumbung'):t('v3roof');};
 $('lblBtn').onclick=()=>{if(!V)return;const on=V.toggleLabels();$('lblBtn').classList.toggle('on',on);};
 
 /* ================= toolbar / header ================= */

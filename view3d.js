@@ -50,15 +50,15 @@ function itemMesh(it,opt={}){
      const m=new THREE.Mesh(new THREE.BoxGeometry(L-.06,wh,q.door?.01:.03),q.door?dm:wm);m.position.set(cx,pl+wh/2,cz);m.rotation.y=ang;m.castShadow=!q.door;m.receiveShadow=true;m.userData.panel=q.k;g.add(m);
      if(q.door){const fm2=mat('#ff9a3d');for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(.06,wh,.06),fm2);p.position.set(cx+Math.cos(-ang)*s*(L/2-.25),pl+wh/2,cz+Math.sin(-ang)*s*(L/2-.25));g.add(p);}}}}
    const span=Math.min(it.w,it.d),R=H+span*.22,rm=new THREE.MeshStandardMaterial({color:new THREE.Color(c),side:THREE.DoubleSide,transparent:true,opacity:opt.icon?.85:.62,roughness:.9,depthWrite:false});
-   const roof=it.w>=it.d?gable(hw,hd,H,R,rm):gable(hd,hw,H,R,rm);if(it.w<it.d)roof.rotation.y=Math.PI/2;roof.castShadow=true;g.add(roof);
+   const roof=it.w>=it.d?gable(hw,hd,H,R,rm):gable(hd,hw,H,R,rm);if(it.w<it.d)roof.rotation.y=Math.PI/2;roof.castShadow=true;roof.userData.roof=1;g.add(roof);
    const val=new THREE.MeshStandardMaterial({color:new THREE.Color(c),side:THREE.DoubleSide,roughness:.9});
    g.add(box(it.w,.35,.02,val,0,H-.35,-hd,false),box(it.w,.35,.02,val,0,H-.35,hd,false),box(.02,.35,it.d,val,-hw,H-.35,0,false),box(.02,.35,it.d,val,hw,H-.35,0,false));
    L(name,R+1.2,Math.max(1,Math.min(2.4,span*.12)));break;}
   case 'arabian':case 'pagoda':{const pm=mat('#d9d9e2',{metalness:.4,roughness:.5});posts(g,hw,hd,H,k==='pagoda'?99:4,pm);
    const span=Math.min(it.w,it.d),R=H+span*(k==='pagoda'?.62:.38),rm=new THREE.MeshStandardMaterial({color:new THREE.Color(c),side:THREE.DoubleSide,transparent:true,opacity:.9,roughness:.9});
-   g.add(pyramid(hw,hd,H,R,rm));const val=mat(c,{side:THREE.DoubleSide});g.add(box(it.w,.3,.02,val,0,H-.3,-hd,false),box(it.w,.3,.02,val,0,H-.3,hd,false),box(.02,.3,it.d,val,-hw,H-.3,0,false),box(.02,.3,it.d,val,hw,H-.3,0,false));
+   {const rf=pyramid(hw,hd,H,R,rm);rf.userData.roof=1;g.add(rf);}const val=mat(c,{side:THREE.DoubleSide});g.add(box(it.w,.3,.02,val,0,H-.3,-hd,false),box(it.w,.3,.02,val,0,H-.3,hd,false),box(.02,.3,it.d,val,-hw,H-.3,0,false),box(.02,.3,it.d,val,hw,H-.3,0,false));
    if(it.n)L(name,R+.8,.9);break;}
-  case 'canopy':{const pm=mat('#bbbbc6',{metalness:.4,roughness:.5});posts(g,hw,hd,H,99,pm);g.add(box(it.w,.08,it.d,mat(c),0,H,0));const sk=mat(c,{side:THREE.DoubleSide});g.add(box(it.w,.25,.02,sk,0,H-.25,-hd,false),box(it.w,.25,.02,sk,0,H-.25,hd,false),box(.02,.25,it.d,sk,-hw,H-.25,0,false),box(.02,.25,it.d,sk,hw,H-.25,0,false));if(it.n)L(name,H+.9,.8);break;}
+  case 'canopy':{const pm=mat('#bbbbc6',{metalness:.4,roughness:.5});posts(g,hw,hd,H,99,pm);{const rf=box(it.w,.08,it.d,mat(c),0,H,0);rf.userData.roof=1;g.add(rf);}const sk=mat(c,{side:THREE.DoubleSide});g.add(box(it.w,.25,.02,sk,0,H-.25,-hd,false),box(it.w,.25,.02,sk,0,H-.25,hd,false),box(.02,.25,it.d,sk,-hw,H-.25,0,false),box(.02,.25,it.d,sk,hw,H-.25,0,false));if(it.n)L(name,H+.9,.8);break;}
   case 'shell':{const wm=mat('#f4f3f8'),t=.05;g.add(flat(it.w,it.d,c,opt.icon?.8:.35,.02));
    const wl=it.wl??d.wl??'lbr';if(wl.includes('b'))g.add(box(it.w,H,t,wm,0,0,-hd+t/2));if(wl.includes('l'))g.add(box(t,H,it.d,wm,-hw+t/2,0,0));if(wl.includes('r'))g.add(box(t,H,it.d,wm,hw-t/2,0,0));
    if(wl.length<3){const pm=mat('#d9d9e2',{metalness:.4,roughness:.5});for(const[x,z]of[[-hw,hd],[hw,hd]])g.add(cyl(.03,H,pm,x,0,z,8));if(!wl.includes('l'))g.add(cyl(.03,H,pm,-hw,0,-hd,8));if(!wl.includes('r'))g.add(cyl(.03,H,pm,hw,0,-hd,8));}
@@ -110,7 +110,7 @@ export function createViewer(){
  scene.add(new THREE.HemisphereLight('#ffffff','#5a6b45',1.15));
  const sun=new THREE.DirectionalLight('#fff6e8',2.1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;scene.add(sun,sun.target);
  const root=new THREE.Group(),pinG=new THREE.Group(),groundG=new THREE.Group(),selG=new THREE.Group();scene.add(root,pinG,groundG,selG);
- let host=null,obs=null,running=false,labels=true,lastKey='',raf=0,api=null,outerM=null;
+ let roofs=true,host=null,obs=null,running=false,labels=true,lastKey='',raf=0,api=null,outerM=null;
  const groups=new Map();
 
  function mount(h){if(host!==h){h.appendChild(el);host=h;if(obs)obs.disconnect();obs=new ResizeObserver(resize);obs.observe(h);}resize();if(!running){running=true;loop();}}
@@ -118,7 +118,8 @@ export function createViewer(){
  function resize(){if(!host)return;const w=host.clientWidth||300,h=host.clientHeight||200;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
  function loop(){if(!running)return;raf=requestAnimationFrame(loop);ctr.update();renderer.render(scene,cam);}
  function disposeG(G){G.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&!isShared(o.material)&&!keep.has(o.material)){if(o.material.map)o.material.map.dispose();o.material.dispose();}});G.clear();}
- function setLabels(){scene.traverse(o=>{if(o.userData.lbl)o.visible=labels;});}
+ function setRoofs(){root.traverse(o=>{if(o.userData.roof)o.visible=roofs;});setLabels();}
+ function setLabels(){scene.traverse(o=>{if(o.userData.lbl)o.visible=labels&&(roofs||!(o.parent&&o.parent.userData.host));});}
 
  let fieldNow={w:100,d:60,cx:50,cz:30};
  function build(st,ex={}){
@@ -130,7 +131,7 @@ export function createViewer(){
   const byId=new Map(st.items.map(i=>[i.id,i]));
   for(const it of st.items){const g=itemMesh(it);const h=it.p&&byId.get(it.p);if(h&&window.mqOpt&&(h.k||(window.CATALOG[h.t]||{}).kind)==='marquee'){const pl=window.mqOpt(h).plat||0;if(pl>0)g.position.y=pl;}root.add(g);groups.set(it.id,g);}
   for(const p of ex.pins||[]){const m=mat('#ff3da5',{emissive:new THREE.Color('#ff3da5'),emissiveIntensity:.5});const cn=new THREE.Mesh(new THREE.ConeGeometry(.3,1.4,16),m);cn.rotation.x=Math.PI;cn.position.set(p.x,.7,p.y);const sp=new THREE.Mesh(new THREE.SphereGeometry(.45,16,12),m);sp.position.set(p.x,1.75,p.y);pinG.add(cn,sp);sprite(pinG,'📷 '+p.t,p.x,2.7,p.y,.55,'#fff','rgba(255,61,165,.85)');}
-  setLabels();
+  setLabels();setRoofs();
   const R=Math.max(F.w,F.d);sun.position.set(cx-R*.4,R*.9,cz+R*.6);sun.target.position.set(cx,0,cz);
   const sc=sun.shadow.camera;sc.left=-R*.8;sc.right=R*.8;sc.top=R*.8;sc.bottom=-R*.8;sc.near=1;sc.far=R*3;sc.updateProjectionMatrix();
   fieldNow={w:F.w,d:F.d,cx,cz};const key=ex.key||[F.w,F.d,cx,cz].map(Math.round).join('x');if(key!==lastKey){lastKey=key;preset('angle');}
@@ -175,7 +176,7 @@ export function createViewer(){
  function itemOf(o){while(o&&!o.userData.id)o=o.parent;return o;}
  const handles=()=>selG.children.filter(o=>o.userData.h&&o.visible);
  let lastPanel=null;
- function pickItem(){const hits=ray.intersectObjects(root.children,true).filter(h=>!h.object.userData.lbl);let first=null;lastPanel=null;{const h0=hits.find(h=>!h.object.userData.ground);if(h0&&h0.object.userData.panel){const gg=itemOf(h0.object);if(gg)lastPanel={id:gg.userData.id,k:h0.object.userData.panel};}}
+ function pickItem(){const hits=ray.intersectObjects(root.children,true).filter(h=>!h.object.userData.lbl&&h.object.visible);let first=null;lastPanel=null;{const h0=hits.find(h=>!h.object.userData.ground);if(h0&&h0.object.userData.panel){const gg=itemOf(h0.object);if(gg)lastPanel={id:gg.userData.id,k:h0.object.userData.panel};}}
   for(const h of hits){if(h.object.userData.ground)break;const g=itemOf(h.object);if(!g)continue;if(!first){first=g;if(h.object.userData.panel)return g;}
    if(first.userData.host&&g!==first&&g.userData.p===first.userData.id)return g; // a booth under a tent roof wins
    if(!first.userData.host)return first;}
@@ -217,6 +218,7 @@ export function createViewer(){
   build(st,ex){build(st,ex);},setGround,mount,unmount,preset,showSel,
   setApi(a){api=a;},
   toggleLabels(){labels=!labels;setLabels();return labels;},
+  toggleRoofs(){roofs=!roofs;setRoofs();return !roofs;},
   shot(){selG.visible=false;renderer.render(scene,cam);const u=el.toDataURL('image/png');selG.visible=true;return u;}
  };
 }
