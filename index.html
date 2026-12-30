@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Freedome Planner</title>
+<meta name="description" content="Freedome Planner: susun atur acara padang dengan saiz sebenar. Khemah marquee, shell scheme, petak kawasan, pentas. Pandangan 2D dan 3D.">
+<meta name="theme-color" content="#07040f">
+<meta property="og:title" content="Freedome Planner">
+<meta property="og:description" content="Susun atur acara dengan saiz sebenar · 2D & 3D">
+<meta property="og:image" content="https://zairul2462.github.io/freedome-planner/assets/share.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="app.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div class="app" id="app">
+<header>
+ <img class="logo" src="assets/freedome.png" alt="Freedome">
+ <span class="apptitle" data-t="app"></span>
+ <button class="planname" id="menuBtn"><span id="planName"></span> ▾</button>
+ <span class="status" id="status"></span>
+ <span class="sp"></span>
+ <div class="seg" id="segView"><button data-v="2d" data-t="v2d"></button><button data-v="3d" data-t="v3d"></button></div>
+ <div class="seg" id="segUnit"><button data-u="m">m</button><button data-u="ft">ft</button></div>
+ <div class="seg" id="segLang"><button data-l="bm">BM</button><button data-l="en">EN</button></div>
+ <button class="btn ed" id="undoBtn" title="Ctrl+Z">↶ <span data-t="undo"></span></button>
+ <button class="btn ed" id="redoBtn" title="Ctrl+Y">↷</button>
+ <button class="btn" id="pngBtn" data-t="exportPng"></button>
+ <button class="btn p" id="shareBtn" data-t="share"></button>
+</header>
+<div class="menu" id="menu" hidden>
+ <button data-m="new" data-t="newPlan"></button>
+ <button data-m="mine" data-t="myPlans"></button>
+ <button data-m="dup" class="ed" data-t="dupPlan"></button>
+ <hr>
+ <button data-m="export" data-t="exportJson"></button>
+ <button data-m="import" class="ed" data-t="importJson"></button>
+</div>
+<main>
+<aside class="l ed" id="left">
+ <div class="sec" data-t="addTitle"></div>
+ <div class="tabs" id="tabs">
+  <button data-c="tent" data-t="tabTent"></button><button data-c="booth" data-t="tabBooth"></button><button data-c="area" data-t="tabArea"></button><button data-c="misc" data-t="tabMisc"></button><button data-c="mine">★</button>
+ </div>
+ <div class="pal" id="pal"></div>
+ <p class="small" data-t="addHint"></p>
+</aside>
+<div class="stage" id="stage">
+ <svg id="s2d" role="img" aria-label="Plan"></svg>
+ <div class="hint" id="hint" data-t="hint"></div>
+ <div class="tool" id="tool">
+  <button id="zOut">−</button><button id="zPct">100%</button><button id="zIn">+</button>
+  <button id="fitBtn">⤢ <span data-t="fit"></span></button>
+  <button id="snapBtn" class="ed">▦ <span data-t="grid"></span></button>
+  <button id="dimBtn">↔ <span data-t="dims"></span>: <b id="dimMode"></b></button>
+  <button id="prevBtn">◰ <span data-t="preview3d"></span></button>
+ </div>
+ <div class="scale" id="scale"><i></i><span></span></div>
+ <div class="mini" id="mini" hidden><div class="mh"><span data-t="preview3d"></span><button id="miniFull" data-t="full"></button><button id="miniX">×</button></div><div class="m3" id="mini3d"></div></div>
+ <div class="v3" id="v3" hidden>
+  <div class="v3bar"><button data-p="angle" data-t="v3angle"></button><button data-p="top" data-t="v3top"></button><button data-p="eye" data-t="v3eye"></button><button id="lblBtn" data-t="v3labels"></button><button id="back2d" data-t="v3back"></button></div>
+  <div class="v3c" id="v3c"></div>
+ </div>
+</div>
+<aside class="r" id="right">
+ <div id="panel"></div>
+ <div id="count"></div>
+</aside>
+</main>
+<div class="mob" id="mob"><button id="mobAdd" class="ed">＋</button><button id="mobPanel">☰</button></div>
+</div>
+
+<div class="modal" id="modal" hidden><div class="mbox" id="mbox"></div></div>
+<div class="toast" id="toast" hidden></div>
+<input type="file" id="fileImg" accept="image/*" hidden>
+<input type="file" id="fileJson" accept=".json,application/json" hidden>
+
+<script src="i18n.js"></script>
+<script src="catalog.js"></script>
+<script src="cloud.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

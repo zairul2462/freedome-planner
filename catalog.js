@@ -1,0 +1,54 @@
+/* Freedome Planner: everything that can be placed. Sizes in metres. */
+'use strict';
+/* kind = how it is drawn (2D + 3D). cat = which tab. host = other things can go inside it. h = 3D height */
+const CATALOG={
+ // ---- tents
+ mq10x10:{cat:'tent',kind:'marquee',n:{bm:'Marquee',en:'Marquee'},w:10,d:10,col:'#f2edff',h:3,host:1,grp:'marquee'},
+ mq10x20:{cat:'tent',kind:'marquee',n:{bm:'Marquee',en:'Marquee'},w:20,d:10,col:'#f2edff',h:3,host:1,grp:'marquee'},
+ mq15x30:{cat:'tent',kind:'marquee',n:{bm:'Marquee',en:'Marquee'},w:30,d:15,col:'#f2edff',h:3.5,host:1,grp:'marquee'},
+ mq20x30:{cat:'tent',kind:'marquee',n:{bm:'Marquee',en:'Marquee'},w:30,d:20,col:'#f2edff',h:3.5,host:1,grp:'marquee'},
+ ar6:{cat:'tent',kind:'arabian',n:{bm:'Arabian',en:'Arabian'},w:6,d:6,col:'#ffe7b0',h:2.6,host:1,grp:'peak'},
+ ar10:{cat:'tent',kind:'arabian',n:{bm:'Arabian',en:'Arabian'},w:10,d:10,col:'#ffe7b0',h:2.8,host:1,grp:'peak'},
+ pg3:{cat:'tent',kind:'pagoda',n:{bm:'Pagoda',en:'Pagoda'},w:3,d:3,col:'#ffd6ec',h:2.5,host:1,grp:'peak'},
+ pg5:{cat:'tent',kind:'pagoda',n:{bm:'Pagoda',en:'Pagoda'},w:5,d:5,col:'#ffd6ec',h:2.6,host:1,grp:'peak'},
+ cn3:{cat:'tent',kind:'canopy',n:{bm:'Kanopi lipat',en:'Pop-up canopy'},w:3,d:3,col:'#4f7cff',h:2.4,host:1,grp:'peak'},
+ // ---- inside tents
+ sh3x3:{cat:'booth',kind:'shell',n:{bm:'Shell scheme',en:'Shell scheme'},w:3,d:3,col:'#22d3ee',h:2.5,auto:'B',grp:'shell'},
+ sh3x2:{cat:'booth',kind:'shell',n:{bm:'Shell scheme',en:'Shell scheme'},w:3,d:2,col:'#22d3ee',h:2.5,auto:'B',grp:'shell'},
+ sh2x2:{cat:'booth',kind:'shell',n:{bm:'Shell scheme',en:'Shell scheme'},w:2,d:2,col:'#22d3ee',h:2.5,auto:'B',grp:'shell'},
+ tb6:{cat:'booth',kind:'table',n:{bm:'Meja 6 kaki',en:'6 ft table'},w:1.83,d:.76,col:'#e3d3c2',h:.76,grp:'furn'},
+ tbr:{cat:'booth',kind:'round',n:{bm:'Meja bulat',en:'Round table'},w:1.5,d:1.5,col:'#e3d3c2',h:.76,grp:'furn'},
+ ctr:{cat:'booth',kind:'counter',n:{bm:'Kaunter',en:'Counter'},w:2,d:.6,col:'#a855f7',h:1,grp:'furn'},
+ chr:{cat:'booth',kind:'chairs',n:{bm:'Kerusi (baris)',en:'Chairs (row)'},w:5,d:.5,col:'#b9addb',h:.9,grp:'furn'},
+ // ---- areas (flat marks on the ground)
+ mk3:{cat:'area',kind:'mark',n:{bm:'Petak',en:'Square'},w:3,d:3,col:'#22d3ee',h:0,grp:'mark'},
+ ft36:{cat:'area',kind:'truck',n:{bm:'Food truck',en:'Food truck'},w:3,d:6,col:'#ff9a3d',h:2.7,grp:'mark'},
+ park:{cat:'area',kind:'park',n:{bm:'Parkir',en:'Parking'},w:20,d:10,col:'#8a8fa3',h:0,grp:'mark'},
+ crowd:{cat:'area',kind:'mark',n:{bm:'Penonton',en:'Audience'},w:12,d:8,col:'#5ef0a0',h:0,grp:'mark'},
+ path:{cat:'area',kind:'path',n:{bm:'Laluan',en:'Walkway'},w:3,d:20,col:'#e9e2c9',h:0,grp:'mark'},
+ nogo:{cat:'area',kind:'mark',n:{bm:'Kawasan larangan',en:'No-go area'},w:6,d:6,col:'#ff3da5',h:0,grp:'mark'},
+ // ---- other
+ stage:{cat:'misc',kind:'stage',n:{bm:'Pentas',en:'Stage'},w:8,d:6,col:'#c026d3',h:1,grp:'big'},
+ led:{cat:'misc',kind:'screen',n:{bm:'Skrin LED',en:'LED screen'},w:4,d:.4,col:'#22d3ee',h:3,grp:'big'},
+ toilet:{cat:'misc',kind:'box',n:{bm:'Tandas mudah alih',en:'Portable toilet'},w:1.2,d:1.2,col:'#5ef0a0',h:2.3,grp:'serv'},
+ genset:{cat:'misc',kind:'box',n:{bm:'Genset',en:'Generator'},w:3,d:1.5,col:'#ffd166',h:1.8,grp:'serv'},
+ bin:{cat:'misc',kind:'box',n:{bm:'Tong sampah',en:'Bin'},w:.6,d:.6,col:'#3fae6a',h:1,grp:'serv'},
+ lamp:{cat:'misc',kind:'pole',n:{bm:'Tiang lampu',en:'Light pole'},w:.5,d:.5,col:'#ffd166',h:6,grp:'serv'},
+ gate:{cat:'misc',kind:'gate',n:{bm:'Pintu masuk',en:'Entrance'},w:5,d:1,col:'#5ef0a0',h:3.5,grp:'way'},
+ fence:{cat:'misc',kind:'fence',n:{bm:'Pagar',en:'Fence'},w:10,d:.15,col:'#c9c3dd',h:1.2,grp:'way'},
+ label:{cat:'misc',kind:'label',n:{bm:'Label teks',en:'Text label'},w:8,d:2,col:'#ffffff',h:0,grp:'way'},
+ pin:{cat:'misc',kind:'pin',n:{bm:'Pin 360 (Site360)',en:'360 pin (Site360)'},w:1.6,d:1.6,col:'#ff3da5',h:2,grp:'way'},
+ // ---- your own boxes (the size, name, colour and height are kept on each item)
+ cbox:{cat:'mine',kind:'box',n:{bm:'Kotak sendiri',en:'My box'},w:3,d:3,col:'#a855f7',h:2,own:1},
+ cmark:{cat:'mine',kind:'mark',n:{bm:'Tanda sendiri',en:'My mark'},w:3,d:3,col:'#22d3ee',h:0,own:1},
+ ctent:{cat:'mine',kind:'marquee',n:{bm:'Khemah sendiri',en:'My tent'},w:10,d:10,col:'#f2edff',h:3,host:1,own:1}
+};
+const GROUPS={marquee:{bm:'MARQUEE (dinding terbuka)',en:'MARQUEE (open sides)'},peak:{bm:'ARABIAN / PAGODA / KANOPI',en:'ARABIAN / PAGODA / CANOPY'},
+ shell:{bm:'SHELL SCHEME (masuk dalam khemah)',en:'SHELL SCHEME (goes inside a tent)'},furn:{bm:'PERABOT',en:'FURNITURE'},
+ mark:{bm:'TANDA DI TANAH',en:'GROUND MARKS'},big:{bm:'PENTAS & SKRIN',en:'STAGE & SCREEN'},serv:{bm:'KEMUDAHAN',en:'FACILITIES'},way:{bm:'LALUAN & LABEL',en:'WAYS & LABELS'}};
+const KIND_LABEL={box:{bm:'Kotak (pepejal)',en:'Box (solid)'},mark:{bm:'Tanda lantai (rata)',en:'Floor mark (flat)'},marquee:{bm:'Khemah (boleh isi barang)',en:'Tent (can hold items)'}};
+const OWN_TYPE={box:'cbox',mark:'cmark',marquee:'ctent'};
+const SWATCH=['#f2edff','#ffd6ec','#ffe7b0','#22d3ee','#7df3ff','#a855f7','#c026d3','#ff3da5','#5ef0a0','#3fae6a','#ffd166','#ff9a3d','#4f7cff','#8a8fa3','#e3d3c2','#ffffff'];
+/* solid things are checked for overlaps; flat marks are not */
+function isSolid(d){return !['mark','path','park','label','pin'].includes(d.kind);}
+window.CATALOG=CATALOG;
