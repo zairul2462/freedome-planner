@@ -148,8 +148,8 @@ function itemText(it,px,k,c){
  if(k==='pole'||k==='fence')return'';
  const size=fmtWD(it.w,it.d),opaque=['arabian','pagoda','canopy','table','round','counter','box','truck','stage'].includes(k);
  const tc=opaque&&lum(c)>.62?'#1a1030':'#fff';
- if(isHost(it)&&kids(it).length){const f=12*px,txt=name+' · '+size,w=txt.length*f*.56+f*1.2,fl=flipOf(it.rot),y=(fl?-1:1)*(it.d/2+f*1.3);
-  return`<g transform="translate(0 ${fm(y)}) rotate(${fl})" pointer-events="none"><rect x="${fm(-w/2)}" y="${fm(-f*.85)}" width="${fm(w)}" height="${fm(f*1.7)}" rx="${fm(f*.45)}" fill="#07040f" fill-opacity=".85" stroke="${c}" stroke-width="${fm(px)}"/><text y="${fm(f*.36)}" font-size="${fm(f)}" text-anchor="middle" fill="#fff" font-weight="700">${esc(txt)}</text></g>`;}
+ if(isHost(it)&&kids(it).length){const f=12*px,txt=name+' · '+size,w=txt.length*f*.56+f*1.2,fl=flipOf(it.rot),y=(fl?-1:1)*(it.d/2+f*1.3),tp=it.tag||[0,y],mv=!RO();
+  return`<g transform="translate(${fm(tp[0])} ${fm(tp[1])}) rotate(${fl})" ${mv?`data-tag="${it.id}" data-ty="${fm(y)}" style="cursor:grab"`:'pointer-events="none"'}><title>${LANG==='en'?'Drag to move this tag (double-click: back to its place)':'Seret untuk alih tag ini (klik dua kali: balik ke tempat asal)'}</title><rect x="${fm(-w/2)}" y="${fm(-f*.85)}" width="${fm(w)}" height="${fm(f*1.7)}" rx="${fm(f*.45)}" fill="#07040f" fill-opacity=".85" stroke="${c}" stroke-width="${fm(px)}"/><text y="${fm(f*.36)}" font-size="${fm(f)}" text-anchor="middle" fill="#fff" font-weight="700">${esc(txt)}</text></g>`;}
  const vert=it.d>it.w*1.3,L=vert?it.d:it.w,C=vert?it.w:it.d;let r=vert?-90:0;r+=flipOf(it.rot+r);
  let f=12*px;const need=(s,ff)=>s.length*ff*.56;
  while(need(name,f)>L*.92&&f>7.5*px)f*=.9;
@@ -371,6 +371,9 @@ svg.addEventListener('pointerdown',e=>{
  const w=worldOf(e),ro=RO();
  if(cal){cal.pts.push(w);if(cal.pts.length===1){toast(t('calP2'));render();return;}finishCal();return;}
  if(geoDown(e,w))return;
+ const tg=e.target.closest('[data-tag]');
+ if(!ro&&tg&&e.button===0){const it=byId(tg.dataset.tag);if(it){const p=toL(it,w[0],w[1]),cur=it.tag||[0,+tg.dataset.ty];
+   const ti={id:'tag:'+it.id,t:Date.now(),prev:tapInfo};tapInfo=ti;drag={m:'tag',it,off:[p[0]-cur[0],p[1]-cur[1]],pre:snap(),c0:[e.clientX,e.clientY],changed:false};return;}}
  const hh=e.target.closest('[data-h]'),dm=e.target.closest('[data-dim]'),gi=e.target.closest('[data-id]'),un=e.target.closest('[data-under]');
  if(e.button===1){drag={m:'vrot',x0:e.clientX,r0:cam.r};e.preventDefault();return;}
  if(e.button===2){drag={m:'pan',c0:[e.clientX,e.clientY],cam0:{x:cam.x,y:cam.y}};return;}
@@ -429,6 +432,7 @@ svg.addEventListener('pointermove',e=>{
    const c=toW({x:drag.A[0],y:drag.A[1],rot:it.rot},it.w/2,it.d/2);it.x=c[0];it.y=c[1];render();return;}
   case 'rot':{mark();const it=drag.it;let a=Math.atan2(w[1]-it.y,w[0]-it.x)/deg+90;a=e.shiftKey?Math.round(a/15)*15:Math.round(a);a=((a%360)+360)%360;it.rot=a;
    const da=(a-drag.rot0)*deg;for(const[k,x,y,r0]of drag.kids){const dx=x-it.x,dy=y-it.y;k.x=it.x+dx*Math.cos(da)-dy*Math.sin(da);k.y=it.y+dx*Math.sin(da)+dy*Math.cos(da);k.rot=((r0+a-drag.rot0)%360+360)%360;}render();return;}
+  case 'tag':{if(!drag.changed&&Math.hypot(e.clientX-drag.c0[0],e.clientY-drag.c0[1])<3)return;mark();const p=toL(drag.it,w[0],w[1]);drag.it.tag=[fm(p[0]-drag.off[0]),fm(p[1]-drag.off[1])];render();return;}
   case 'dim':{if(!drag.changed&&Math.hypot(e.clientX-drag.c0[0],e.clientY-drag.c0[1])<3)return;mark();
    dimSet(drag.ot,drag.oid,drag.which,w);render();return;}
   case 'walk':wMove(drag.b,w,alt,10/cam.s,drag.w0);render();return;
@@ -445,6 +449,7 @@ function endPtr(e){
  if(d.m==='box'){const B=vBounds([d.a,d.b]);sel=new Set(d.base);for(const it of st.items){const[u,v]=toV([it.x,it.y]);if(u>=B.x0&&u<=B.x1&&v>=B.y0&&v<=B.y1)sel.add(it.id);}selG=null;render();renderPanel();return;}
  if(d.m==='dim'&&!d.changed){const ti=tapInfo,pv=ti&&ti.prev;if(pv&&pv.id===ti.id&&ti.t-pv.t<400){push();if(d.ot==='i'){const it=byId(d.oid);if(it)it.dim={...(it.dim||{}),on:0};}else{const g=st.groups.find(x=>x.id===d.oid);if(g)g.dim={...(g.dim||{}),on:0};}tapInfo=null;changed();}return;}
  if(d.m==='walk'){if(wEnd(d.b))changed();else render();return;}
+ if(d.m==='tag'&&!d.changed){const ti=tapInfo,pv=ti&&ti.prev;if(d.it.tag&&pv&&pv.id===ti.id&&ti.t-pv.t<400){push();delete d.it.tag;tapInfo=null;changed();}return;}
  if(d.m==='dim')tapInfo=null;
  if(!d.changed){render();return;}
  if(d.m==='move'||d.m==='mrot'){for(const m of d.movers){if(isHost(m))adopt(m);else reparent(m);}}
@@ -623,7 +628,7 @@ function renderCount(){
 
 /* ================= 3D ================= */
 let V=null,v3T=null;
-async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261230j');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
+async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261230k');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
 function build3D(){if(!V)return;V.build(st,{pins:pins3D(),map:mapOn(),area:workArea(),key:pid});ground3D(V);}
 const api3D={
  ro:()=>RO(),sel:()=>[...sel].filter(id=>byId(id)),
