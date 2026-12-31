@@ -323,7 +323,7 @@ function placeLayout(key,cx,cy){
   for(const k of['sw','plat','dr','op','h'])if(s[k]!=null)it[k]=Array.isArray(s[k])?[...s[k]]:s[k];
   if(!s.n&&d.auto)it.n=nextName(d.auto);if(['chr','tbr'].includes(s.t)||s.nod)it.dim={on:0};st.items.push(it);made.push(it);}
  for(const it of made)if(!isHost(it))reparent(it);
- const top=made.filter(i=>!i.p),g={id:uid(),n:nm(CATALOG.sugg1.n),ids:top.map(i=>i.id),dim:{on:1}};st.groups.push(g);sel=new Set(g.ids);selG=g.id;
+ const top=made.filter(i=>!i.p),g={id:uid(),n:nm((Object.values(CATALOG).find(c=>c.lay===key)||CATALOG.sugg1).n),ids:top.map(i=>i.id),dim:{on:1}};st.groups.push(g);sel=new Set(g.ids);selG=g.id;
  changed();toast((LANG==='en'?'Layout placed: ':'Susun atur diletak: ')+made.length+(LANG==='en'?' items · drag to move, round handle to turn':' barang · seret untuk alih, pemegang bulat untuk pusing'));}
 function addItem(type,x,y,tpl){
  if(RO())return;const d=CATALOG[type];if(!d)return;if(d.kind==='layout'){placeLayout(d.lay,x,y);return;}push();
@@ -649,7 +649,7 @@ function renderCount(){
 
 /* ================= 3D ================= */
 let V=null,v3T=null;
-async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261231c');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
+async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261231d');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
 function build3D(){if(!V)return;V.build({...st,items:st.items.filter(shown)},{pins:pins3D(),map:mapOn(),area:workArea(),key:pid});ground3D(V);}
 const api3D={
  ro:()=>RO(),sel:()=>[...sel].filter(id=>byId(id)),

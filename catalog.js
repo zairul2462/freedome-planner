@@ -3,6 +3,7 @@
 /* kind = how it is drawn (2D + 3D). cat = which tab. host = other things can go inside it. h = 3D height */
 const CATALOG={
  // ---- suggested layouts (placed as a whole group of real items)
+ sugg3:{cat:'tent',kind:'layout',lay:'site3',n:{bm:'Suggested layout: Pelan 3 (marquee 75 × 20 m + platform, VIP & artis berdinding, Foodfest)',en:'Suggested layout: Plan 3 (75 × 20 m marquee + platform, walled VIP & artist tents, Foodfest)'},w:140,d:86,col:'#ff3da5',h:0,grp:'sugg'},
  sugg2:{cat:'tent',kind:'layout',lay:'site',n:{bm:'Suggested layout: Tapak penuh (pameran, pentas, sukan rakyat, kabin, medik, RELA)',en:'Suggested layout: Full site (exhibition, stage, sukan rakyat, cabins, medic, RELA)'},w:143,d:73,col:'#ff3da5',h:0,grp:'sugg'},
  sugg1:{cat:'tent',kind:'layout',lay:'exst',n:{bm:'Suggested layout: Pameran + Pentas',en:'Suggested layout: Exhibition + Stage'},w:75,d:20,col:'#ff3da5',h:0,grp:'sugg'},
  // ---- tents
@@ -164,5 +165,57 @@ LAYOUTS.site=(()=>{const OX=55,OY=20.5,L=[],A=(t,n,x0,y0,w,d,o={})=>L.push({t,n,
  A('cnmed','MEDIC',-17.8,4.4,3.048,3.048,{});
  A('cnrela','RELA',-16.8,33.4,3.048,3.048,{});
  return{w:143,d:73,items:L};})();
+/* plan 3 (from the user's site plan): one 75 x 20 m marquee on a platform, open sides; VIP + artis tents with platform and walls */
+LAYOUTS.site3=(()=>{const OX=58,OY=33,L=[],A=(t,n,x0,y0,w,d,o={})=>L.push({t,n,x:OX+x0+w/2,y:OY+y0+d/2,w,d,rot:0,...o});
+ const teal='#1f8a96',red='#e04848',U={nod:1};
+ // the big marquee: 75 x 20 m, platform, no walls
+ A('mq20x30','MARQUEE UTAMA (PLATFORM)',0,0,75,20,{sw:0,plat:.15,host:1});
+ A('label','ZON PAMERAN',0,-4.4,27,2.2,{col:'#9db8ff'});A('label','ZON PENTAS & PENONTON',32,-4.4,43,2.2,{col:'#9db8ff'});
+ // exhibition zone
+ A('sh3x3o','E-GAMES',.2,.2,9,7,{col:'#2b6cd6'});
+ ['TBC','MBS','AKM'].forEach((n,i)=>A('sh3x3',n,9.35+i*3.05,.2,3,3,{col:teal}));
+ A('sh3x3','BHESS',18.6,.2,8.2,7,{col:red});
+ A('mk3','SUKAN RAKYAT INDOOR',9.5,8.4,9,4.2,{col:'#f3d9a8'});['Carrom','Catur','Dam','Congkak'].forEach((n,i)=>A('tbr',n,9.95+i*2.1,9.95,1.1,1.1,{}));
+ ['TBC','TBC','UMS','ZUS','ICU'].forEach((n,i)=>A('sh3x3',n,.2+i*3.05,16.8,3,3,{col:teal,rot:180}));
+ A('sh3x3','MCMC',18.6,12.8,8.2,7,{col:red,rot:180});
+ // 5 m walkway + FOH
+ A('path','LALUAN (5 M)',27,0,5,20,{col:'#f4b6c2'});
+ A('cbox','FOH',27.8,.6,3.4,2,{col:'#4a4a55',h:1.2});
+ // seats, VIP, stage
+ A('crowd','TEMPAT DUDUK',33,1.5,20,17,{col:'#c9c3dd'});
+ for(let i=0;i<14;i++)for(const y0 of[2,12])A('chr','',33.8+i*1.35,y0+2.75,6,.5,{rot:270});
+ A('mk3','VIP',54.6,1.5,4,17,{col:'#f7b6b6'});
+ for(let i=0;i<5;i++)A('sofa','',55.6,3+i*3.1,2,.9,{rot:270,...U});
+ A('stage','PENTAS UTAMA',62.3,4,10,12,{h:1.2});
+ A('led','LED',68.3,9.8,9,.4,{rot:90});
+ A('spk','',61.4,2.2,.7,.7,U);A('spk','',61.4,17.1,.7,.7,U);
+ // doors and routes
+ A('exitd','EXIT',33.2,-1.1,3,.6,{});
+ A('gate','PINTU UTAMA',27,20.3,5,.8,{});
+ A('gate','PINTU VIP / ARTIS',65.5,20.3,3,.8,{});
+ A('emerg','LALUAN KECEMASAN',75.4,0,2,20,{});
+ // generators + RELA at the top
+ A('gsarea','GENERATOR',77.8,-8.4,5,7,{});A('genset','',78.8,-6.2,3,1.5,{rot:90});
+ A('gsarea','GENERATOR',44.5,-32.5,8,4.5,{});A('genset','',47,-31,3,1.5,U);
+ A('cnrela','RELA',33.5,-27.5,3.048,3.048,{});
+ // below the marquee
+ A('path','LALUAN VIP (5 M)',27,21.3,5,31.5,{col:'#c9c6bd'});
+ A('cnmed','MEDIC',5.5,24.2,3.048,3.048,{});
+ A('mq10x10','KHEMAH GTT & VR',16.3,22.4,10,10,{col:'#b57ee6',host:1});
+ A('cab40','MODULAR SEKRETARIAT',14.2,33.4,12.19,6.1,{col:'#f5c542'});
+ A('cnrela','RELA',10.6,34.9,3.048,3.048,{});
+ A('mqpw','MODULAR VIP',33,27.9,10,5,{col:'#e8f7ea',sw:1,plat:.15,dr:['t0'],host:1});
+ A('cab10','PREP MAKANAN',43.5,28.9,3.05,2.44,{});
+ A('mqpw','MODULAR ARTIS',50.5,24.2,10,5,{col:'#e8f7ea',sw:1,plat:.15,dr:['t1'],host:1});
+ A('cab10','WARDROBE ARTIS',61,25.2,3.05,2.44,{});
+ // car park: Jualan Rahmah + Foodfest stalls, medic, RELA
+ A('park','PARKIR',-58,-8,44,50,{});
+ A('label','JUALAN RAHMAH',-33.5,-4.8,12.5,2,{col:'#ff6fa3'});
+ for(let i=0;i<4;i++)A('cn3','',-33.5+i*3.15,-1.6,3,3,{col:'#d6336c',...U});
+ for(const x0 of[-34.6,-31.55,-22.6,-19.55])for(let j=0;j<11;j++)A('cn3','',x0,4.5+j*3.05,3,3,{col:'#f5c542',...U});
+ A('label','FOODFEST',-35,38.6,19.5,2.2,{col:'#ffd166'});
+ A('cnmed','MEDIC',-15.3,-1.6,3.048,3.048,{});
+ A('cnrela','RELA',-15.3,35,3.048,3.048,{});
+ return{w:140,d:86,items:L};})();
 function layoutItems(key){const Ly=LAYOUTS[key];return Ly?Ly.items.map(s=>({...s,x:s.x-Ly.w/2,y:s.y-Ly.d/2})):[];}
 window.CATALOG=CATALOG;window.layoutItems=layoutItems;window.mqOpt=mqOpt;window.mqPanels=mqPanels;window.pplSpots=pplSpots;window.polyL=polyL;
