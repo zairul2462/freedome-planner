@@ -649,7 +649,7 @@ function renderCount(){
 
 /* ================= 3D ================= */
 let V=null,v3T=null;
-async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261231d');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
+async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261231e');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
 function build3D(){if(!V)return;V.build({...st,items:st.items.filter(shown)},{pins:pins3D(),map:mapOn(),area:workArea(),key:pid});ground3D(V);}
 const api3D={
  ro:()=>RO(),sel:()=>[...sel].filter(id=>byId(id)),
@@ -808,6 +808,8 @@ async function start(){
  else{const cur=localStorage.getItem('fp_cur');
   if(cur&&localStorage.getItem('fp_p_'+cur)){await openPid(cur);}
   else{pid='L'+uid();loadData(demoPlan());saveLocal();setStatus('✓ '+t('localOnly'),'ok');}}
+ {const lk=(/[?&]layout=(\w+)/.exec(location.search)||[])[1],ly=lk&&LAYOUTS[lk],c=ly&&Object.values(CATALOG).find(x=>x.lay===lk);
+  if(ly){const p=newPlan(nm(c.n).replace(/^Suggested layout: /,'').replace(/ \(.*$/,''));p.field={w:Math.ceil(ly.w+10),d:Math.ceil(ly.d+10)};openNew(p);placeLayout(lk,p.field.w/2,p.field.d/2);sel.clear();selG=null;refreshAll();}}
  requestAnimationFrame(()=>{fitField();refreshAll();});
 }
 document.addEventListener('DOMContentLoaded',start);
