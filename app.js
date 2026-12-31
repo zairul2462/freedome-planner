@@ -91,7 +91,7 @@ function findBad(){const bad=new Set(),S=st.items.filter(solid),B=S.map(aabb),F=
 const lum=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return 1;const n=parseInt(m[1],16);return((n>>16&255)*.299+(n>>8&255)*.587+(n&255)*.114)/255;};
 
 /* ================= 2D drawing ================= */
-function layer(it){const k=K(it);if(k==='label'||k==='pin')return 4;if(it.p)return 2;if(['road','lot'].includes(k))return -1;if(k==='tree')return 1.5;if(['mark','park','path'].includes(k))return 0;if(isHost(it))return 1;return 3;}
+function layer(it){const k=K(it);if(k==='label'||k==='pin')return 4;if(it.p)return 2;if(['road','lot'].includes(k))return -1;if(k==='tree')return 1.5;if(['mark','park','path','zone'].includes(k))return 0;if(k==='arrow')return 3.8;if(isHost(it))return 1;return 3;}
 function flipOf(rot){const a=(((rot+cam.r)%360)+360)%360;return a>90&&a<=270?180:0;}
 function drawItem(it,px,bad){
  const d=D(it),k=K(it),hw=it.w/2,hd=it.d/2,c=it.col||d.col,sw=fm(px*1.5),ro=RO();
@@ -122,6 +122,8 @@ function drawItem(it,px,bad){
    if(vt==='clinic'){const a=Math.min(hw*.7,1);s+=`<path d="M${fm(-a/3)} ${fm(-a)}h${fm(a*2/3)}v${fm(a*2/3)}h${fm(a*2/3)}v${fm(a*2/3)}h${fm(-a*2/3)}v${fm(a*2/3)}h${fm(-a*2/3)}v${fm(-a*2/3)}h${fm(-a*2/3)}v${fm(-a*2/3)}h${fm(a*2/3)}z" fill="#e11d2e"/>`;}
    if(vt==='kitchen')s+=`<rect x="${fm(hw)}" y="${fm(-hd+1.2)}" width="1.5" height="${fm(Math.max(1,it.d-2.4))}" fill="#ff9a3d" fill-opacity=".25" stroke="#ff9a3d" stroke-width="${sw}" ${dash}/>`;
    break;}
+  case 'zone':{const P=polyL(it),dd='M'+P.map(p=>fm(p[0])+' '+fm(p[1])).join('L')+'Z';s+=`<path d="${dd}" fill="${c}" fill-opacity=".16" stroke="${c}" stroke-width="${fm(px*2.2)}" stroke-dasharray="${fm(7*px)} ${fm(4*px)}" stroke-linejoin="round"/>`;break;}
+  case 'arrow':{const hl=Math.min(it.w*.45,it.d*1.25),t2=it.d*.19,x1=hw-hl;s+=`<path d="M${fm(-hw)} ${fm(-t2)}H${fm(x1)}V${fm(-hd)}L${fm(hw)} 0L${fm(x1)} ${fm(hd)}V${fm(t2)}H${fm(-hw)}Z" fill="${c}" fill-opacity=".95" stroke="#07040f" stroke-opacity=".7" stroke-width="${sw}" stroke-linejoin="round"/>`;break;}
   case 'cabin':{const dw=Math.min(.9,it.w*.25);s+=R(c,.92,'#fff')+`<rect x="${fm(-hw+.25)}" y="${fm(-hd+.25)}" width="${fm(Math.max(.1,it.w-.5))}" height="${fm(Math.max(.1,it.d-.5))}" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="${sw}" pointer-events="none"/><rect x="${fm(-dw/2)}" y="${fm(hd-.12)}" width="${fm(dw)}" height=".24" fill="#3a3348" pointer-events="none"/>`;break;}
   case 'sofa':s+=R(c,.95,'#3a3348')+`<rect x="${fm(-hw)}" y="${fm(-hd)}" width="${fm(it.w)}" height="${fm(Math.min(.28,it.d*.3))}" fill="#000" fill-opacity=".28" pointer-events="none"/>`;break;
   case 'truck':s+=R(c,.85,'#fff')+`<rect x="${fm(-hw)}" y="${fm(-hd)}" width="${fm(it.w)}" height="${fm(Math.min(1.4,it.d/3))}" fill="#000" fill-opacity=".3"/>`;break;
@@ -153,7 +155,9 @@ function drawItem(it,px,bad){
  return s+'</g>';
 }
 function itemText(it,px,k,c){
- const name=nameOf(it);if(D(it).sym&&!it.n)return'';
+ const name=nameOf(it);if(D(it).sym&&!it.n)return'';if(k==='arrow'&&!it.n)return'';
+ if(k==='zone'){const P=polyL(it),A=polyArea(P),c0=polyCentre(P),f=12*px,t1=(it.n?it.n+' · ':'')+'⬠ '+fmtA(A),w=t1.length*f*.6+f;
+  return`<g transform="translate(${fm(c0[0])} ${fm(c0[1])}) rotate(${fm(-it.rot-cam.r)})" pointer-events="none"><rect x="${fm(-w/2)}" y="${fm(-f*.9)}" width="${fm(w)}" height="${fm(f*1.8)}" rx="${fm(f*.45)}" fill="#07040f" fill-opacity=".82" stroke="${c}" stroke-width="${fm(px*1.2)}"/><text y="${fm(f*.36)}" font-size="${fm(f)}" text-anchor="middle" fill="${c}" font-weight="800">${esc(t1)}</text></g>`;}
  if(k==='label'){const f=it.d*.62,fl=flipOf(it.rot);return`<text transform="rotate(${fl})" font-size="${fm(f)}" text-anchor="middle" dominant-baseline="central" fill="${c}" font-weight="800" pointer-events="none">${esc(name)}</text>`;}
  if(k==='pin'){const f=11*px,r=Math.min(it.w,it.d)/2;return`<text transform="rotate(${-it.rot-cam.r})" y="${fm(r+f*1.25)}" font-size="${fm(f)}" text-anchor="middle" fill="#fff" font-weight="700" pointer-events="none" paint-order="stroke" stroke="#07040f" stroke-width="${fm(3*px)}">${esc(name)}</text>`;}
  if(k==='pole'||k==='fence'||k==='tree'||k==='road'||k==='lot')return'';if(k==='bldg'&&!it.n)return'';
@@ -548,6 +552,8 @@ function renderPanel(){
    h+=`<div class="f"><label>${LANG==='en'?'Walls':'Dinding'}</label><select data-f="wl" ${dis}>${O.map(([v,l])=>`<option value="${v}" ${v===wl?'selected':''}>${l}</option>`).join('')}</select></div>`;}
   if(d.cat==='tent')h+=`<div class="f"><label>${t('type')}</label><select data-f="k" ${dis}>${['marquee','arabian','pagoda','canopy'].map(x=>`<option value="${x}" ${x===k?'selected':''}>${esc(nm(CATALOG[{marquee:'mq10x10',arabian:'ar6',pagoda:'pg3',canopy:'cn3'}[x]].n))}</option>`).join('')}</select></div>`;
   else h+=`<div class="f"><label>${t('type')}</label><div class="small">${esc(nm(d.n))}${it.p?' · '+(LANG==='en'?'inside ':'dalam ')+esc(nameOf(byId(it.p)||{n:'?'})):''}${it.src==='map'?' · '+(it.sv==='img'?(LANG==='en'?'found in the satellite picture':'dikesan dari gambar satelit'):'© OpenStreetMap'):''}</div></div>`;
+  if(k==='zone'){const P=polyL(it);let per=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];per+=Math.hypot(b[0]-a[0],b[1]-a[1]);}
+   h+=`<div class="cnt"><span>${LANG==='en'?'Area':'Keluasan'}</span><b>${fmtA(polyArea(P))}</b></div><div class="cnt"><span>${LANG==='en'?'Perimeter':'Perimeter'}</span><b>${fmtL(per)}</b></div>`;}
   if(k==='road')h+=`<div class="row2">${uIn('ww',it.ww||6,LANG==='en'?'Road width':'Lebar jalan')}<div></div></div>`;
   if(k==='walk')h+=`<div class="row2">${uIn('ww',it.ww||1.2,t('width'))}<div class="f"><label>${LANG==='en'?'Length':'Panjang'}</label><div class="small"><b>${fmtL(walkLen(it))}</b> · ${(it.pts||[]).length-1} ${LANG==='en'?'pieces':'bahagian'}</div></div></div><p class="small">${LANG==='en'?'Pull the orange arrow at an end to build more. Drag a white corner to bend it, an orange square to slide a piece. Double-click a corner to remove it.':'Tarik anak panah oren di hujung untuk sambung. Seret bulatan putih untuk bengkok, petak oren untuk alih satu bahagian. Klik dua kali bulatan untuk buang.'}</p>`;
   else h+=`<div class="row2">${uIn('w',it.w,t('width'))}${uIn('d',it.d,t('depth'))}</div>`;
@@ -624,7 +630,7 @@ $('fileImg').addEventListener('change',async e=>{
 function renderCount(){
  const its=st.items.filter(i=>i.src!=='map'),F=st.field,cats={tent:[],booth:[],area:[],misc:[],mine:[]};
  for(const it of its)(cats[D(it).cat]||cats.misc).push(it);
- const by=list=>{const m=new Map();for(const it of list){const key=(D(it).own?nameOf(it):nm(D(it).n))+' '+(isWalk(it)?fmtL(walkLen(it))+' × '+fmtL(it.ww||1.2):fmtWD(it.w,it.d));m.set(key,(m.get(key)||0)+1);}return[...m.entries()].sort((a,b)=>b[1]-a[1]);};
+ const by=list=>{const m=new Map();for(const it of list){const key=(D(it).own||K(it)==='zone'?nameOf(it):nm(D(it).n))+' '+(K(it)==='zone'?fmtA(polyArea(polyL(it))):isWalk(it)?fmtL(walkLen(it))+' × '+fmtL(it.ww||1.2):fmtWD(it.w,it.d));m.set(key,(m.get(key)||0)+1);}return[...m.entries()].sort((a,b)=>b[1]-a[1]);};
  const sub=list=>by(list).map(([a,b])=>`<div class="cnt sub"><span>${esc(a)}</span><b>×${b}</b></div>`).join('');
  const tents=[...cats.tent,...cats.mine.filter(isHost)],mine=cats.mine.filter(i=>!isHost(i));
  const tArea=tents.reduce((s,i)=>s+i.w*i.d,0),fA=F.w*F.d;
@@ -643,7 +649,7 @@ function renderCount(){
 
 /* ================= 3D ================= */
 let V=null,v3T=null;
-async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261231b');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
+async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261231c');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
 function build3D(){if(!V)return;V.build({...st,items:st.items.filter(shown)},{pins:pins3D(),map:mapOn(),area:workArea(),key:pid});ground3D(V);}
 const api3D={
  ro:()=>RO(),sel:()=>[...sel].filter(id=>byId(id)),

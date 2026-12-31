@@ -40,6 +40,7 @@ const CATALOG={
  path:{cat:'area',kind:'path',n:{bm:'Laluan',en:'Walkway'},w:3,d:20,col:'#e9e2c9',h:0,grp:'mark'},
  wait:{cat:'area',kind:'mark',n:{bm:'Kawasan menunggu',en:'Waiting area'},w:6,d:4,col:'#7df3ff',h:0,grp:'mark'},
  queue:{cat:'area',kind:'mark',n:{bm:'Kawasan beratur',en:'Queue area'},w:6,d:3,col:'#ffd166',h:0,grp:'mark'},
+ zone:{cat:'area',kind:'zone',n:{bm:'Tanda luas',en:'Area mark'},w:10,d:10,col:'#ffd166',h:0,grp:'mark'},
  emerg:{cat:'area',kind:'mark',n:{bm:'Laluan kecemasan',en:'Emergency route'},w:2,d:20,col:'#ff9a3d',h:0,grp:'mark'},
  gsarea:{cat:'area',kind:'mark',n:{bm:'Tapak genset',en:'Generator area'},w:5,d:6,col:'#22d3ee',h:0,grp:'mark'},
  nogo:{cat:'area',kind:'mark',n:{bm:'Kawasan larangan',en:'No-go area'},w:6,d:6,col:'#ff3da5',h:0,grp:'mark'},
@@ -71,6 +72,7 @@ const CATALOG={
  exitd:{cat:'misc',kind:'gate',n:{bm:'Pintu keluar kecemasan',en:'Emergency exit'},w:3,d:.6,col:'#16a34a',h:2.6,grp:'way'},
  gate:{cat:'misc',kind:'gate',n:{bm:'Pintu masuk',en:'Entrance'},w:5,d:1,col:'#5ef0a0',h:3.5,grp:'way'},
  fence:{cat:'misc',kind:'fence',n:{bm:'Pagar',en:'Fence'},w:10,d:.15,col:'#c9c3dd',h:1.2,grp:'way'},
+ arrow:{cat:'misc',kind:'arrow',n:{bm:'Anak panah',en:'Arrow'},w:6,d:1.4,col:'#ff3da5',h:0,grp:'way'},
  label:{cat:'misc',kind:'label',n:{bm:'Label teks',en:'Text label'},w:8,d:2,col:'#ffffff',h:0,grp:'way'},
  pin:{cat:'misc',kind:'pin',n:{bm:'Pin 360 (Site360)',en:'360 pin (Site360)'},w:1.6,d:1.6,col:'#ff3da5',h:2,grp:'way'},
  // ---- people, to see the real scale (one person needs about 0.6 x 0.6 m standing)
@@ -89,9 +91,9 @@ const KIND_LABEL={box:{bm:'Kotak (pepejal)',en:'Box (solid)'},mark:{bm:'Tanda la
 const OWN_TYPE={box:'cbox',mark:'cmark',marquee:'ctent'};
 const SWATCH=['#f2edff','#ffd6ec','#ffe7b0','#22d3ee','#7df3ff','#a855f7','#c026d3','#ff3da5','#5ef0a0','#3fae6a','#ffd166','#ff9a3d','#4f7cff','#8a8fa3','#e3d3c2','#ffffff'];
 /* solid things are checked for overlaps; flat marks are not */
-function isSolid(d){return !['mark','path','park','label','pin','walk','people','road','lot'].includes(d.kind);}
+function isSolid(d){return !['mark','path','park','label','pin','walk','people','road','lot','zone','arrow'].includes(d.kind);}
 /* outline of a map item in local metres (roads: centre line; the size includes the road width) */
-function polyL(it){const P=it.pts||[],k=it.k||(CATALOG[it.t]||{}).kind;if(k==='road'){const ww=it.ww||6,sx=Math.max(it.w-ww,0),sy=Math.max(it.d-ww,0);return P.map(p=>[p[0]*sx,p[1]*sy]);}return P.map(p=>[p[0]*it.w,p[1]*it.d]);}
+function polyL(it){const P=it.pts||[],k=it.k||(CATALOG[it.t]||{}).kind;if(k==='zone'&&!P.length){const hw=it.w/2,hd=it.d/2;return[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]];}if(k==='road'){const ww=it.ww||6,sx=Math.max(it.w-ww,0),sy=Math.max(it.d-ww,0);return P.map(p=>[p[0]*sx,p[1]*sy]);}return P.map(p=>[p[0]*it.w,p[1]*it.d]);}
 /* people: one spot every 0.6 m, slightly shuffled so it looks like a real crowd. Local metres around the item centre. */
 function pplSpots(it){const nx=Math.max(1,Math.round(it.w/.6)),ny=Math.max(1,Math.round(it.d/.6)),sx=it.w/nx,sy=it.d/ny,out=[];let s=7;const rnd=()=>{s=(s*9301+49297)%233280;return s/233280-.5;};
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){if(out.length>=4000)return out;out.push([-it.w/2+(i+.5)*sx+(nx>1?rnd()*sx*.35:0),-it.d/2+(j+.5)*sy+(ny>1?rnd()*sy*.35:0),rnd()]);}return out;}

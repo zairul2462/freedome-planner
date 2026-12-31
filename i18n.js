@@ -30,7 +30,7 @@ bm:{
  confirmNew:'Mula pelan baru? Pelan ini kekal dalam "Pelan saya".',confirmDel:'Padam {n} barang?',
  remoteNew:'Pelan dikemas kini oleh orang lain, versi terbaru dimuatkan',
  v3top:'Atas',v3angle:'Sudut',v3eye:'Paras mata',v3labels:'Label',v3roof:'Sorok bumbung',v3back:'Kembali ke 2D',
- total:'Jumlah',free:'kosong',none:'Tiada',h3d:'Tinggi 3D',ruler:'Ukur',area:'Luas',map:'Peta',catEdit:'Sunting',catMeasure:'Ukur',catMap:'Peta',catView:'Paparan',grab:'Bina dari peta',hideMap:'Sorok item peta',showMap:'Tunjuk item peta',resetMap:'Reset peta',clearMap:'Buang item peta',addTitle:'TAMBAH BARANG'
+ total:'Jumlah',free:'kosong',none:'Tiada',h3d:'Tinggi 3D',ruler:'Ukur',area:'Luas',map:'Peta',catEdit:'Sunting',catDraw:'Lukis',zoneT:'Tanda luas',textT:'Teks',arrowT:'Anak panah',catMeasure:'Ukur',catMap:'Peta',catView:'Paparan',grab:'Bina dari peta',hideMap:'Sorok item peta',showMap:'Tunjuk item peta',resetMap:'Reset peta',clearMap:'Buang item peta',addTitle:'TAMBAH BARANG'
 },
 en:{
  app:'EVENT PLANNER',untitled:'New plan',
@@ -61,7 +61,7 @@ en:{
  confirmNew:'Start a new plan? This plan stays in "My plans".',confirmDel:'Delete {n} items?',
  remoteNew:'Someone else updated the plan, the newest version is loaded',
  v3top:'Top',v3angle:'Angle',v3eye:'Eye level',v3labels:'Labels',v3roof:'Hide roof',v3back:'Back to 2D',
- total:'Total',free:'free',none:'None',h3d:'3D height',ruler:'Measure',area:'Area',map:'Map',catEdit:'Edit',catMeasure:'Measure',catMap:'Map',catView:'View',grab:'Build from map',hideMap:'Hide map items',showMap:'Show map items',resetMap:'Reset map',clearMap:'Remove map items',addTitle:'ADD ITEMS'
+ total:'Total',free:'free',none:'None',h3d:'3D height',ruler:'Measure',area:'Area',map:'Map',catEdit:'Edit',catDraw:'Draw',zoneT:'Area mark',textT:'Text',arrowT:'Arrow',catMeasure:'Measure',catMap:'Map',catView:'View',grab:'Build from map',hideMap:'Hide map items',showMap:'Show map items',resetMap:'Reset map',clearMap:'Remove map items',addTitle:'ADD ITEMS'
 }};
 let LANG=localStorage.getItem('fp_lang')||'bm';
 let UNIT=localStorage.getItem('fp_unit')||'m';

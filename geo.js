@@ -48,14 +48,17 @@ async function mapToCanvas(ctx,reg,ppm,ox=0,oy=0,base){
 /* ---------- tools: ruler, draw the field on the map, move the map ---------- */
 let tool=null; // {k:'ruler'|'field', pts:[], cur:[x,y]}
 let mapMove=false;
-function setTool(k){tool=tool&&tool.k===k?null:(k?{k,pts:[],cur:null}:null);$('rulerBtn').classList.toggle('on',!!tool&&tool.k==='ruler');$('areaBtn').classList.toggle('on',!!tool&&tool.k==='area');$('grabBtn').classList.toggle('on',!!tool&&tool.k==='grab');
+function setTool(k){tool=tool&&tool.k===k?null:(k?{k,pts:[],cur:null}:null);$('rulerBtn').classList.toggle('on',!!tool&&tool.k==='ruler');$('areaBtn').classList.toggle('on',!!tool&&tool.k==='area');$('grabBtn').classList.toggle('on',!!tool&&tool.k==='grab');for(const[b,k]of[['zoneBtn','zone'],['textBtn','text'],['arrowBtn','arrow']])$(b).classList.toggle('on',!!tool&&tool.k===k);
+ if(tool&&tool.k==='zone')toast(tx('Ketik titik di sekeliling kawasan. Ketik titik pertama (atau klik dua kali) untuk tutup: tanda luas itu kekal di pelan. Esc = batal','Tap points around the area. Tap the first point (or double-click) to close it: the area mark stays on the plan. Esc = cancel'));
+ if(tool&&tool.k==='text')toast(tx('Ketik di mana teks hendak diletak, kemudian taip teks di panel kanan','Tap where the text goes, then type it in the right panel'));
+ if(tool&&tool.k==='arrow')toast(tx('Klik di pangkal anak panah, kemudian di hujungnya','Click where the arrow starts, then where it points'));
  if(tool&&tool.k==='grab')toast(tx('Seret satu kotak di atas peta. Bangunan, jalan dan pokok dalam kotak itu akan dibina. Esc = batal','Drag a box over the map. Buildings, roads and trees inside it will be built. Esc = cancel'));
  if(tool&&tool.k==='area')toast(tx('Ketik titik di sekeliling kawasan. Ketik titik pertama (atau klik dua kali) untuk tutup. Esc = tutup alat','Tap points around the area. Tap the first point (or double-click) to close it. Esc = close the tool'));
  if(tool&&tool.k==='ruler')toast(tx('Klik titik mula, kemudian titik akhir. Esc = tutup','Click a start point, then an end point. Esc = close'));
  if(tool&&tool.k==='field')toast(tx('Klik penjuru 1 padang, kemudian penjuru 2 (sisi lebar), kemudian satu titik di sisi bertentangan','Click field corner 1, then corner 2 (the width side), then a point on the opposite side'));render();}
 function toolSvg(px){
  let g='';const col='#ffd166',f=12*px;
- if(tool&&tool.k==='area'){const done=!tool.pts.length&&tool.done,P=done?[...tool.done]:[...tool.pts];if(!done&&tool.cur&&P.length)P.push(tool.cur);
+ if(tool&&(tool.k==='area'||tool.k==='zone')){const done=!tool.pts.length&&tool.done,P=done?[...tool.done]:[...tool.pts];if(!done&&tool.cur&&P.length)P.push(tool.cur);
   if(P.length>=2){const closed=done||P.length>=3,Q=closed?[...P,P[0]]:P;
    g+=`<path d="M${P.map(p=>fm(p[0])+' '+fm(p[1])).join('L')}${closed?'Z':''}" fill="${col}" fill-opacity="${closed?.18:0}" stroke="${col}" stroke-width="${fm(2.2*px)}" ${done?'':`stroke-dasharray="${fm(6*px)} ${fm(4*px)}"`} stroke-linejoin="round"/>`;
    let per=0;for(let i=0;i+1<Q.length;i++){const a=Q[i],b=Q[i+1],d=Math.hypot(b[0]-a[0],b[1]-a[1]);per+=d;if(d/px<46)continue;const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,txt=fmtL(d),w=txt.length*f*.56+f*.8;
@@ -63,7 +66,7 @@ function toolSvg(px){
    if(closed){const A=polyArea(P),c=polyCentre(P),F=f*1.5,t1='⬠ '+fmtA(A),t2=(LANG==='en'?'Perimeter ':'Perimeter ')+fmtL(per),w=Math.max(t1.length*F*.58,t2.length*f*.58)+F;
     g+=`<rect x="${fm(c[0]-w/2)}" y="${fm(c[1]-F*1.25)}" width="${fm(w)}" height="${fm(F*1.3+f*1.5)}" rx="${fm(F*.35)}" fill="#07040f" fill-opacity=".9" stroke="${col}" stroke-width="${fm(1.5*px)}"/><text x="${fm(c[0])}" y="${fm(c[1]-F*.1)}" font-size="${fm(F)}" text-anchor="middle" fill="${col}" font-weight="900">${t1}</text><text x="${fm(c[0])}" y="${fm(c[1]+f*1.1)}" font-size="${fm(f*.9)}" text-anchor="middle" fill="#fff" font-weight="600">${t2}</text>`;}}
   P.forEach((p,i)=>{g+=`<circle cx="${fm(p[0])}" cy="${fm(p[1])}" r="${fm((i===0&&!done&&P.length>=3?8:5)*px)}" fill="${i===0&&!done?'#fff':col}" stroke="#000" stroke-width="${fm(px)}"/>`;});}
- else if(tool){const P=tool.pts.length||!tool.done?[...tool.pts]:[...tool.done];if(tool.cur&&tool.pts.length&&P.length<(tool.k==='ruler'?2:3))P.push(tool.cur);
+ else if(tool){const P=tool.pts.length||!tool.done?[...tool.pts]:[...tool.done];if(tool.cur&&tool.pts.length&&P.length<(tool.k==='ruler'||tool.k==='arrow'?2:3))P.push(tool.cur);
   for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],d=Math.hypot(b[0]-a[0],b[1]-a[1]),mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,txt=fmtL(d),w=txt.length*f*.6+f;
    g+=`<path d="M${fm(a[0])} ${fm(a[1])}L${fm(b[0])} ${fm(b[1])}" stroke="${col}" stroke-width="${fm(2.2*px)}" stroke-dasharray="${fm(6*px)} ${fm(4*px)}"/><rect x="${fm(mx-w/2)}" y="${fm(my-f*.85)}" width="${fm(w)}" height="${fm(f*1.7)}" rx="${fm(f*.4)}" fill="#07040f" stroke="${col}" stroke-width="${fm(px)}"/><text x="${fm(mx)}" y="${fm(my+f*.38)}" font-size="${fm(f)}" text-anchor="middle" fill="${col}" font-weight="800">${txt}</text>`;}
   if(tool.k==='field'&&P.length===3){const r=fieldFrom(P);if(r){const c=r.corners;g+=`<path d="M${c.map(p=>fm(p[0])+' '+fm(p[1])).join('L')}Z" fill="${col}" fill-opacity=".12" stroke="${col}" stroke-width="${fm(2*px)}"/>`;}}
@@ -85,14 +88,15 @@ function applyField(r){ // new field = the drawn rectangle; everything already p
  st.under=null;tool=null;fitField();changed();toast(tx('Padang ikut peta: ','Field from the map: ')+fmtWD(st.field.w,st.field.d));}
 function geoDown(e,w){
  if(tool&&tool.k==='grab'){if(e.button===0)drag={m:'grab',a:w,b:w};return true;}
- if(tool&&tool.k==='area'){if(e.button!==0)return true;const p=e.altKey?w:snapPt(w),P=tool.pts,now=Date.now();
+ if(tool&&tool.k==='text'){if(e.button===0)placeText(w);return true;}
+ if(tool&&(tool.k==='area'||tool.k==='zone')){if(e.button!==0)return true;const p=e.altKey?w:snapPt(w),P=tool.pts,now=Date.now();
   if(!P.length)tool.done=null;
   const near0=P.length>=3&&Math.hypot(p[0]-P[0][0],p[1]-P[0][1])<12/cam.s,dbl=P.length>=3&&tool.lt&&now-tool.lt<350;
-  if(near0||dbl){if(dbl&&!near0&&Math.hypot(p[0]-P[P.length-1][0],p[1]-P[P.length-1][1])>12/cam.s)P.push(p);tool.done=P.slice();tool.pts=[];tool.lt=0;toast('⬠ '+fmtA(polyArea(tool.done)));}
+  if(near0||dbl){if(dbl&&!near0&&Math.hypot(p[0]-P[P.length-1][0],p[1]-P[P.length-1][1])>12/cam.s)P.push(p);if(tool.k==='zone'){makeZone(P.slice());return true;}tool.done=P.slice();tool.pts=[];tool.lt=0;toast('⬠ '+fmtA(polyArea(tool.done)));}
   else{if(!(P.length&&Math.hypot(p[0]-P[P.length-1][0],p[1]-P[P.length-1][1])<1e-6))P.push(p);tool.lt=now;}
   render();return true;}
- if(tool){if(e.button!==0)return true;w=e.altKey?w:snapPt(w);tool.pts.push(w);const need=tool.k==='ruler'?2:3;
-  if(tool.pts.length>=need){if(tool.k==='field'){const r=fieldFrom(tool.pts);if(r)applyField(r);else{tool.pts=[];toast(tx('Terlalu kecil, cuba lagi','Too small, try again'));}}else{tool.done=tool.pts.slice();tool.pts=[];}}
+ if(tool){if(e.button!==0)return true;w=e.altKey?w:snapPt(w);tool.pts.push(w);const need=tool.k==='ruler'||tool.k==='arrow'?2:3;
+  if(tool.pts.length>=need){if(tool.k==='arrow'){makeArrow(tool.pts[0],tool.pts[1]);return true;}if(tool.k==='field'){const r=fieldFrom(tool.pts);if(r)applyField(r);else{tool.pts=[];toast(tx('Terlalu kecil, cuba lagi','Too small, try again'));}}else{tool.done=tool.pts.slice();tool.pts=[];}}
   render();return true;}
  const pin=e.target.closest('[data-s360]');if(pin){openPin(pin.dataset.s360);return true;}
  if(mapMove&&mapOn()&&!RO()&&!e.target.closest('[data-id],[data-h],[data-dim]')){drag={m:'mapmove',ll0:f2ll(w[0],w[1]),pre:snap(),changed:false};return true;}
@@ -150,8 +154,19 @@ $('panel').addEventListener('change',e=>{const el=e.target,k=el.dataset.geo;if(!
  else if(k==='s360on'){push();st.s360.on=el.checked?1:0;changed();}
  else if(k==='rotn'){push();rotGeo(num(el.value));changed();}
  else if(k==='rot'||k==='op'){push();changed();}});
-function syncGeoTools(){$('mapBtn').hidden=!st.geo;$('mapBtn').classList.toggle('on',mapOn());$('s360Btn').hidden=!st.s360;$('s360Btn').classList.toggle('on',!!(st.s360&&st.s360.on!==0));$('stage').classList.toggle('mapmove',mapMove);}
-$('rulerBtn').onclick=()=>setTool('ruler');$('areaBtn').onclick=()=>setTool('area');
+function syncGeoTools(){for(const[b,k]of[['rulerBtn','ruler'],['areaBtn','area'],['grabBtn','grab'],['zoneBtn','zone'],['textBtn','text'],['arrowBtn','arrow']])$(b).classList.toggle('on',!!tool&&tool.k===k);$('mapBtn').hidden=!st.geo;$('mapBtn').classList.toggle('on',mapOn());$('s360Btn').hidden=!st.s360;$('s360Btn').classList.toggle('on',!!(st.s360&&st.s360.on!==0));$('stage').classList.toggle('mapmove',mapMove);}
+$('rulerBtn').onclick=()=>setTool('ruler');$('zoneBtn').onclick=()=>setTool('zone');$('textBtn').onclick=()=>setTool('text');$('arrowBtn').onclick=()=>setTool('arrow');
+/* made by the tools: area mark (outline stays, shows its area), text label, arrow */
+function endTool(id){tool=null;['zoneBtn','textBtn','arrowBtn','rulerBtn','areaBtn'].forEach(b=>$(b).classList.remove('on'));sel=new Set([id]);selG=null;changed();}
+function makeZone(P){if(P.length<3||polyArea(P)<.05){toast(tx('Terlalu kecil','Too small'));tool.pts=[];render();return;}push();
+ const B=fitBox(P,true),w=Math.max(B.eu,.3),d=Math.max(B.ev,.3),n=st.items.filter(i=>K(i)==='zone').length+1;
+ const it={id:uid(),t:'zone',n:tx('Kawasan ','Area ')+n,x:fm(B.x),y:fm(B.y),w:fm(w),d:fm(d),rot:fm(B.rot),col:CATALOG.zone.col,p:null,dim:{on:0},pts:B.loc.map(([u,v])=>[fm(u/w),fm(v/d)])};
+ st.items.push(it);endTool(it.id);toast('⬠ '+it.n+': '+fmtA(polyArea(polyL(it))));}
+function makeArrow(a,b){const L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<.4){tool.pts=[];toast(tx('Terlalu pendek','Too short'));render();return;}push();
+ const it={id:uid(),t:'arrow',n:'',x:fm((a[0]+b[0])/2),y:fm((a[1]+b[1])/2),w:fm(L),d:fm(clamp(L*.22,.5,4)),rot:fm(((Math.atan2(b[1]-a[1],b[0]-a[0])/deg)%360+360)%360),col:CATALOG.arrow.col,p:null,dim:{on:0}};
+ st.items.push(it);endTool(it.id);}
+function placeText(w){push();const f=clamp(26/cam.s,.4,20),it={id:uid(),t:'label',n:tx('TEKS','TEXT'),x:fm(w[0]),y:fm(w[1]),w:fm(f*6),d:fm(f*1.6),rot:fm(((-cam.r)%360+360)%360),col:'#ffffff',p:null,dim:{on:1}};
+ st.items.push(it);endTool(it.id);if(innerWidth<=820)$('right').classList.add('open');setTimeout(()=>{const n=document.querySelector('#panel [data-f="n"]');if(n){n.focus();n.select();}},30);}$('areaBtn').onclick=()=>setTool('area');
 $('mapBtn').onclick=()=>{if(!st.geo)return;st.geo.on=st.geo.on===0?1:0;changed();syncGeoTools();};
 $('s360Btn').onclick=()=>{if(!st.s360)return;st.s360.on=st.s360.on===0?1:0;changed();syncGeoTools();};
 
@@ -190,7 +205,7 @@ async function openPin(id){
  const S=st.s360;if(!S)return;const i=S.pts.findIndex(x=>x.id===id);if(i<0)return;panoIdx=i;const p=S.pts[i];
  $('pano').hidden=false;$('panoT').textContent=p.t;$('panoN').textContent=(i+1)+' / '+S.pts.length;panoMsg('<p>'+t('saving').replace('…','')+'…</p>');
  try{
-  if(!PANO){const m=await import('./pano.js?v=20261231b');PANO=m.createPano($('panoC'));}
+  if(!PANO){const m=await import('./pano.js?v=20261231c');PANO=m.createPano($('panoC'));}
   const tk=await s360Token();let path=p.path,sv=p.sv||0;
   if(tk&&!path){const r=await s360Get('photos?select=path,start_view&id=eq.'+encodeURIComponent(p.id));if(r[0]){path=r[0].path;sv=r[0].start_view||0;}}
   if(!path)throw new Error('no_path');

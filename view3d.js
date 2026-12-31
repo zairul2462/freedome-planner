@@ -116,6 +116,12 @@ function itemMesh(it,opt={}){
    fas.position.set(0,H-fh/2,hd+.01);g.add(fas);g.add(box(fw,fh,.03,mat(c),0,H-fh,hd-.015,false));break;}
   case 'table':g.add(box(it.w,.04,it.d,mat(c),0,.72,0),box(.05,.72,.05,mat('#777'),-hw+.08,0,-hd+.08),box(.05,.72,.05,mat('#777'),hw-.08,0,-hd+.08),box(.05,.72,.05,mat('#777'),-hw+.08,0,hd-.08),box(.05,.72,.05,mat('#777'),hw-.08,0,hd-.08));break;
   case 'round':g.add(cyl(hw,.04,mat(c),0,.72,0,28),cyl(.06,.72,mat('#777'),0,0,0,8));break;
+  case 'zone':{const P=window.polyL?window.polyL(it):[];if(P.length<3)break;const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1]))),ge=new THREE.ShapeGeometry(sh);ge.rotateX(-Math.PI/2);
+   const me=new THREE.Mesh(ge,new THREE.MeshStandardMaterial({color:new THREE.Color(c),transparent:true,opacity:opt.icon?.6:.25,depthWrite:false,roughness:1}));me.position.y=.035;g.add(me);
+   g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([...P,P[0]].map(p=>new THREE.Vector3(p[0],.045,p[1]))),new THREE.LineBasicMaterial({color:new THREE.Color(c)})));
+   if(!opt.noLabels){let a=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];a+=p[0]*q[1]-q[0]*p[1];}const txt=(it.n?it.n+' · ':'')+(window.fmtA?window.fmtA(Math.abs(a)/2):Math.round(Math.abs(a)/2)+' m²');L(txt,1,Math.max(.6,Math.min(1.6,Math.min(it.w,it.d)*.12)),c);}break;}
+  case 'arrow':{const hl=Math.min(it.w*.45,it.d*1.25),t2=it.d*.19,x1=hw-hl,sh=new THREE.Shape([[-hw,-t2],[x1,-t2],[x1,-hd],[hw,0],[x1,hd],[x1,t2],[-hw,t2]].map(p=>new THREE.Vector2(p[0],-p[1])));
+   const ge=new THREE.ExtrudeGeometry(sh,{depth:.06,bevelEnabled:false});ge.rotateX(-Math.PI/2);const me=new THREE.Mesh(ge,mat(c));me.position.y=.02;me.receiveShadow=true;g.add(me);if(it.n)L(name,.9,.7);break;}
   case 'cabin':{const bm=mat(c),dk=mat('#3a3348'),gl=mat('#9fc6e8',{metalness:.2,roughness:.2});g.add(box(it.w,.25,it.d,mat('#555'),0,0,0),box(it.w,H-.35,it.d,bm,0,.25,0),box(it.w+.1,.1,it.d+.1,mat(shade(c,.75)),0,H-.1,0));
    const dw=Math.min(.9,it.w*.25);g.add(box(dw,2,.04,dk,0,.25,hd+.02,false));for(const x of[-hw*.55,hw*.55])if(it.w>4)g.add(box(Math.min(1.6,it.w*.18),.9,.04,gl,x,1.25,hd+.02,false));if(it.n)L(name,H+.9,.8);break;}
   case 'sofa':{const m=mat(c);g.add(box(it.w,.42,it.d,m),box(it.w,.45,.2,m,0,.4,-hd+.1),box(.15,.25,it.d,m,-hw+.075,.42,0),box(.15,.25,it.d,m,hw-.075,.42,0));break;}
