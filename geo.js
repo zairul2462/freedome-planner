@@ -190,7 +190,7 @@ async function openPin(id){
  const S=st.s360;if(!S)return;const i=S.pts.findIndex(x=>x.id===id);if(i<0)return;panoIdx=i;const p=S.pts[i];
  $('pano').hidden=false;$('panoT').textContent=p.t;$('panoN').textContent=(i+1)+' / '+S.pts.length;panoMsg('<p>'+t('saving').replace('…','')+'…</p>');
  try{
-  if(!PANO){const m=await import('./pano.js?v=20261231a');PANO=m.createPano($('panoC'));}
+  if(!PANO){const m=await import('./pano.js?v=20261231b');PANO=m.createPano($('panoC'));}
   const tk=await s360Token();let path=p.path,sv=p.sv||0;
   if(tk&&!path){const r=await s360Get('photos?select=path,start_view&id=eq.'+encodeURIComponent(p.id));if(r[0]){path=r[0].path;sv=r[0].start_view||0;}}
   if(!path)throw new Error('no_path');

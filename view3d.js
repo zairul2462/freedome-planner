@@ -116,6 +116,9 @@ function itemMesh(it,opt={}){
    fas.position.set(0,H-fh/2,hd+.01);g.add(fas);g.add(box(fw,fh,.03,mat(c),0,H-fh,hd-.015,false));break;}
   case 'table':g.add(box(it.w,.04,it.d,mat(c),0,.72,0),box(.05,.72,.05,mat('#777'),-hw+.08,0,-hd+.08),box(.05,.72,.05,mat('#777'),hw-.08,0,-hd+.08),box(.05,.72,.05,mat('#777'),-hw+.08,0,hd-.08),box(.05,.72,.05,mat('#777'),hw-.08,0,hd-.08));break;
   case 'round':g.add(cyl(hw,.04,mat(c),0,.72,0,28),cyl(.06,.72,mat('#777'),0,0,0,8));break;
+  case 'cabin':{const bm=mat(c),dk=mat('#3a3348'),gl=mat('#9fc6e8',{metalness:.2,roughness:.2});g.add(box(it.w,.25,it.d,mat('#555'),0,0,0),box(it.w,H-.35,it.d,bm,0,.25,0),box(it.w+.1,.1,it.d+.1,mat(shade(c,.75)),0,H-.1,0));
+   const dw=Math.min(.9,it.w*.25);g.add(box(dw,2,.04,dk,0,.25,hd+.02,false));for(const x of[-hw*.55,hw*.55])if(it.w>4)g.add(box(Math.min(1.6,it.w*.18),.9,.04,gl,x,1.25,hd+.02,false));if(it.n)L(name,H+.9,.8);break;}
+  case 'sofa':{const m=mat(c);g.add(box(it.w,.42,it.d,m),box(it.w,.45,.2,m,0,.4,-hd+.1),box(.15,.25,it.d,m,-hw+.075,.42,0),box(.15,.25,it.d,m,hw-.075,.42,0));break;}
   case 'counter':g.add(box(it.w,H,it.d,mat(c)),box(it.w+.06,.04,it.d+.06,mat('#f4f3f8'),0,H,0));break;
   case 'chairs':{const n=Math.max(1,Math.floor(it.w/.5)),cw=it.w/n,m=mat(c);for(let i=0;i<n;i++){const x=-hw+cw*(i+.5);g.add(box(cw*.8,.06,it.d*.8,m,x,.42,0),box(cw*.8,.45,.05,m,x,.45,-hd+.05));}break;}
   case 'stage':g.add(box(it.w,H,it.d,mat('#2a1a40')),box(it.w,.03,it.d,mat(c),0,H,0));L(name,H+2,1.4);break;

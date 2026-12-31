@@ -3,6 +3,7 @@
 /* kind = how it is drawn (2D + 3D). cat = which tab. host = other things can go inside it. h = 3D height */
 const CATALOG={
  // ---- suggested layouts (placed as a whole group of real items)
+ sugg2:{cat:'tent',kind:'layout',lay:'site',n:{bm:'Suggested layout: Tapak penuh (pameran, pentas, sukan rakyat, kabin, medik, RELA)',en:'Suggested layout: Full site (exhibition, stage, sukan rakyat, cabins, medic, RELA)'},w:143,d:73,col:'#ff3da5',h:0,grp:'sugg'},
  sugg1:{cat:'tent',kind:'layout',lay:'exst',n:{bm:'Suggested layout: Pameran + Pentas',en:'Suggested layout: Exhibition + Stage'},w:75,d:20,col:'#ff3da5',h:0,grp:'sugg'},
  // ---- tents
  mq10x10:{cat:'tent',kind:'marquee',n:{bm:'Marquee',en:'Marquee'},w:10,d:10,col:'#f2edff',h:3,host:1,grp:'marquee'},
@@ -30,6 +31,7 @@ const CATALOG={
  tb6:{cat:'booth',kind:'table',n:{bm:'Meja 6 kaki',en:'6 ft table'},w:1.83,d:.76,col:'#e3d3c2',h:.76,grp:'furn'},
  tbr:{cat:'booth',kind:'round',n:{bm:'Meja bulat',en:'Round table'},w:1.5,d:1.5,col:'#e3d3c2',h:.76,grp:'furn'},
  ctr:{cat:'booth',kind:'counter',n:{bm:'Kaunter',en:'Counter'},w:2,d:.6,col:'#a855f7',h:1,grp:'furn'},
+ sofa:{cat:'booth',kind:'sofa',n:{bm:'Sofa VIP',en:'VIP sofa'},w:2,d:.9,col:'#d9c3a5',h:.85,grp:'furn'},
  chr:{cat:'booth',kind:'chairs',n:{bm:'Kerusi (baris)',en:'Chairs (row)'},w:5,d:.5,col:'#b9addb',h:.9,grp:'furn'},
  // ---- areas (flat marks on the ground)
  mk3:{cat:'area',kind:'mark',n:{bm:'Petak',en:'Square'},w:3,d:3,col:'#22d3ee',h:0,grp:'mark'},
@@ -38,6 +40,8 @@ const CATALOG={
  path:{cat:'area',kind:'path',n:{bm:'Laluan',en:'Walkway'},w:3,d:20,col:'#e9e2c9',h:0,grp:'mark'},
  wait:{cat:'area',kind:'mark',n:{bm:'Kawasan menunggu',en:'Waiting area'},w:6,d:4,col:'#7df3ff',h:0,grp:'mark'},
  queue:{cat:'area',kind:'mark',n:{bm:'Kawasan beratur',en:'Queue area'},w:6,d:3,col:'#ffd166',h:0,grp:'mark'},
+ emerg:{cat:'area',kind:'mark',n:{bm:'Laluan kecemasan',en:'Emergency route'},w:2,d:20,col:'#ff9a3d',h:0,grp:'mark'},
+ gsarea:{cat:'area',kind:'mark',n:{bm:'Tapak genset',en:'Generator area'},w:5,d:6,col:'#22d3ee',h:0,grp:'mark'},
  nogo:{cat:'area',kind:'mark',n:{bm:'Kawasan larangan',en:'No-go area'},w:6,d:6,col:'#ff3da5',h:0,grp:'mark'},
  // ---- vehicles (w = width, d = length; the front is at the top in 2D)
  ft36:{cat:'area',kind:'truck',n:{bm:'Food truck',en:'Food truck'},w:3,d:6,col:'#ff9a3d',h:2.7,grp:'veh'},
@@ -55,12 +59,16 @@ const CATALOG={
  mlot:{cat:'map',kind:'lot',n:{bm:'Tempat letak kereta',en:'Car park'},w:20,d:10,col:'#8a8fa3',h:0},
  // ---- other
  stage:{cat:'misc',kind:'stage',n:{bm:'Pentas',en:'Stage'},w:8,d:6,col:'#c026d3',h:1,grp:'big'},
+ spk:{cat:'misc',kind:'box',n:{bm:'Speaker (line array)',en:'Speaker (line array)'},w:.7,d:.7,col:'#1c1c22',h:2.2,grp:'big'},
  led:{cat:'misc',kind:'screen',n:{bm:'Skrin LED',en:'LED screen'},w:4,d:.4,col:'#22d3ee',h:3,grp:'big'},
+ cab40:{cat:'misc',kind:'cabin',n:{bm:'Kabin modular 40 × 20 kaki',en:'Modular cabin 40 × 20 ft'},w:12.19,d:6.1,col:'#f5c542',h:2.9,grp:'serv'},
+ cab10:{cat:'misc',kind:'cabin',n:{bm:'Kabin kecil 10 × 8 kaki',en:'Small cabin 10 × 8 ft'},w:3.05,d:2.44,col:'#2d2d38',h:2.6,grp:'serv'},
  toilet:{cat:'misc',kind:'box',n:{bm:'Tandas mudah alih',en:'Portable toilet'},w:1.2,d:1.2,col:'#5ef0a0',h:2.3,grp:'serv'},
  genset:{cat:'misc',kind:'box',n:{bm:'Genset',en:'Generator'},w:3,d:1.5,col:'#ffd166',h:1.8,grp:'serv'},
  bin:{cat:'misc',kind:'box',n:{bm:'Tong sampah',en:'Bin'},w:.6,d:.6,col:'#3fae6a',h:1,grp:'serv'},
  lamp:{cat:'misc',kind:'pole',n:{bm:'Tiang lampu',en:'Light pole'},w:.5,d:.5,col:'#ffd166',h:6,grp:'serv'},
  walk:{cat:'misc',kind:'walk',n:{bm:'Platform laluan',en:'Walkway platform'},w:1.2,d:6,col:'#c8a97e',h:.3,grp:'way'},
+ exitd:{cat:'misc',kind:'gate',n:{bm:'Pintu keluar kecemasan',en:'Emergency exit'},w:3,d:.6,col:'#16a34a',h:2.6,grp:'way'},
  gate:{cat:'misc',kind:'gate',n:{bm:'Pintu masuk',en:'Entrance'},w:5,d:1,col:'#5ef0a0',h:3.5,grp:'way'},
  fence:{cat:'misc',kind:'fence',n:{bm:'Pagar',en:'Fence'},w:10,d:.15,col:'#c9c3dd',h:1.2,grp:'way'},
  label:{cat:'misc',kind:'label',n:{bm:'Label teks',en:'Text label'},w:8,d:2,col:'#ffffff',h:0,grp:'way'},
@@ -110,5 +118,49 @@ const LAYOUTS={exst:{w:75,d:20,items:(()=>{const L=[],A=(t,n,x0,y0,w,d,o={})=>L.
  A('stage','MAIN STAGE',64.2,3.9,9.1,12.2,{h:1.2});
  L.push({t:'led',n:'LED',x:73.9,y:10,w:9,d:.4,rot:90});
  return L;})()}};
+LAYOUTS.site=(()=>{const OX=55,OY=20.5,L=[],A=(t,n,x0,y0,w,d,o={})=>L.push({t,n,x:OX+x0+w/2,y:OY+y0+d/2,w,d,rot:0,...o});
+ const blue='#1f8a96',red='#ef4b4b';
+ // main marquee: exhibition (left) + stage, VIP & crowd (right), 5 m transition between
+ A('mq20x30','TENT 1: EXHIBITION ZONE',0,0,21.3,20,{sw:1,plat:.15,dr:['l1','l2','r1','r2'],host:1});
+ A('sh3x3o','E-GAMES ZONE',.1,.1,6,6,{col:'#2b6cd6'});
+ ['TBC','AKN','ANN'].forEach((n,i)=>A('sh3x3',n,6.2+i*3.05,.1,3,3,{col:blue}));
+ A('sh3x3','BAHESS',15.3,.1,5.9,6,{col:red});A('sh3x3','MCMC',15.3,13.9,5.9,6,{col:red,rot:180});
+ ['TBG','TBC','UMS','ZUS','ICU'].forEach((n,i)=>A('sh3x3',n,.1+i*3.05,16.9,3,3,{col:blue,rot:180}));
+ A('mk3','TRADITIONAL GAMES ISLAND',5.6,8,8,4,{col:'#f3d9a8'});['Carrom','Chess','Dam','Congkak'].forEach((n,i)=>A('tbr',n,6.05+i*1.95,9.45,1.1,1.1,{}));
+ A('path','VIP WALKWAY / TRANSITION ZONE',21.3,0,5,20,{col:'#f4b6c2'});
+ A('mq20x30','TENT 2: STAGE, VIP & CROWD ZONE',26.3,0,48.7,20,{sw:1,plat:.15,dr:['l1','l2','t1','b7'],host:1});
+ A('crowd','SEATING BLOCKS (220-360 PAX)',27.3,2,21,16,{col:'#c9c3dd'});
+ for(let i=0;i<14;i++)for(const yc of[5.85,14.15])L.push({t:'chr',n:'',x:OX+28.6+i*1.4,y:OY+yc,w:6.5,d:.5,rot:270});
+ A('mk3','VIP SEATING AREA',49.8,2,8,16,{col:'#f7b6b6'});
+ for(let i=0;i<5;i++){L.push({t:'sofa',n:'',x:OX+52,y:OY+3.8+i*3.1,w:2,d:.9,rot:270,nod:1});L.push({t:'tbr',n:'',x:OX+53.4,y:OY+3.8+i*3.1,w:.6,d:.6,rot:0});}
+ A('mk3','WING 3.9 m',64.2,0,9.1,3.9,{col:'#ff8a8a'});A('mk3','WING 3.9 m',64.2,16.1,9.1,3.9,{col:'#ff8a8a'});
+ A('stage','MAIN STAGE',64.2,3.9,9.1,12.2,{h:1.2});
+ L.push({t:'led',n:'LED',x:OX+73.9,y:OY+10,w:9,d:.4,rot:90});
+ L.push({t:'led',n:'LED',x:OX+72.4,y:OY+2,w:3,d:.4,rot:90});L.push({t:'led',n:'LED',x:OX+72.4,y:OY+18,w:3,d:.4,rot:90});
+ L.push({t:'spk',n:'',x:OX+62.6,y:OY+1.4,w:.7,d:.7,rot:0,nod:1});L.push({t:'spk',n:'',x:OX+62.6,y:OY+18.6,w:.7,d:.7,rot:0,nod:1});
+ A('exitd','EMERGENCY EXIT',32.1,-1.1,3,.6,{});
+ A('label','CABLE ROUTING (OUTSIDE TENT)',44,-3.2,22,1.6,{col:'#ffd166'});
+ A('gate','VIP & ARTIS ENTRANCE',60.1,20.3,2.5,.8,{});
+ // around the marquee
+ A('emerg','LALUAN KECEMASAN / EMERGENCY ROUTE',75.4,0,2,20,{});
+ A('gsarea','TAPAK GENSET',77.9,-1,5,6,{});A('genset','',78.9,.3,3,1.5,{});
+ A('gsarea','TAPAK GENSET',35,-20,8,4,{});A('genset','',37,-18.8,3,1.5,{});
+ A('cnrela','RELA',24.3,-16.9,3.048,3.048,{});
+ A('gate','ENTRANCE (5 M)',21.3,20.3,5,.8,{});
+ A('path','WALKWAY',21.3,21.3,5,31,{});
+ A('mq15x30','GTT / FR MARQUEE TENT',5.8,23,15,15,{host:1});
+ A('cnmed','MEDIC',1.5,24.5,3.048,3.048,{});
+ A('cab40','MODULAR SEKRETARIAT',8.6,38.6,12.19,6.1,{col:'#f5c542'});
+ A('cnrela','RELA',4.6,40.1,3.048,3.048,{});
+ A('mk3','SUKAN RAKYAT',27.8,23,30,20,{col:'#7fd8c4'});
+ A('path','PATHWAY 2 M (6 FT)',59.8,21.1,2,13,{});
+ A('cab40','MODULAR VIP',62.3,21.4,12.19,6.1,{col:'#3fae6a'});
+ A('cab40','MODULAR ARTIS',62.3,28.1,12.19,6.1,{col:'#3fae6a'});
+ A('cab10','PROP MAKANAN',75,23.2,3.05,2.44,{});A('cab10','WARDROBE ARTIS',75,29.9,3.05,2.44,{});
+ // left: car park, medic, RELA
+ A('park','PARKIR',-55,1.5,33,37,{});
+ A('cnmed','MEDIC',-17.8,4.4,3.048,3.048,{});
+ A('cnrela','RELA',-16.8,33.4,3.048,3.048,{});
+ return{w:143,d:73,items:L};})();
 function layoutItems(key){const Ly=LAYOUTS[key];return Ly?Ly.items.map(s=>({...s,x:s.x-Ly.w/2,y:s.y-Ly.d/2})):[];}
 window.CATALOG=CATALOG;window.layoutItems=layoutItems;window.mqOpt=mqOpt;window.mqPanels=mqPanels;window.pplSpots=pplSpots;window.polyL=polyL;

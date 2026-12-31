@@ -122,6 +122,8 @@ function drawItem(it,px,bad){
    if(vt==='clinic'){const a=Math.min(hw*.7,1);s+=`<path d="M${fm(-a/3)} ${fm(-a)}h${fm(a*2/3)}v${fm(a*2/3)}h${fm(a*2/3)}v${fm(a*2/3)}h${fm(-a*2/3)}v${fm(a*2/3)}h${fm(-a*2/3)}v${fm(-a*2/3)}h${fm(-a*2/3)}v${fm(-a*2/3)}h${fm(a*2/3)}z" fill="#e11d2e"/>`;}
    if(vt==='kitchen')s+=`<rect x="${fm(hw)}" y="${fm(-hd+1.2)}" width="1.5" height="${fm(Math.max(1,it.d-2.4))}" fill="#ff9a3d" fill-opacity=".25" stroke="#ff9a3d" stroke-width="${sw}" ${dash}/>`;
    break;}
+  case 'cabin':{const dw=Math.min(.9,it.w*.25);s+=R(c,.92,'#fff')+`<rect x="${fm(-hw+.25)}" y="${fm(-hd+.25)}" width="${fm(Math.max(.1,it.w-.5))}" height="${fm(Math.max(.1,it.d-.5))}" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="${sw}" pointer-events="none"/><rect x="${fm(-dw/2)}" y="${fm(hd-.12)}" width="${fm(dw)}" height=".24" fill="#3a3348" pointer-events="none"/>`;break;}
+  case 'sofa':s+=R(c,.95,'#3a3348')+`<rect x="${fm(-hw)}" y="${fm(-hd)}" width="${fm(it.w)}" height="${fm(Math.min(.28,it.d*.3))}" fill="#000" fill-opacity=".28" pointer-events="none"/>`;break;
   case 'truck':s+=R(c,.85,'#fff')+`<rect x="${fm(-hw)}" y="${fm(-hd)}" width="${fm(it.w)}" height="${fm(Math.min(1.4,it.d/3))}" fill="#000" fill-opacity=".3"/>`;break;
   case 'mark':s+=R(c,.22,c,fm(px*1.8),dash);break;
   case 'park':s+=R('url(#hatch)',1,c,fm(px*1.6))+R(c,.1,'none',0);break;
@@ -315,7 +317,7 @@ function placeLayout(key,cx,cy){
  const L=layoutItems(key);if(!L.length)return;push();const made=[];
  for(const s of L){const d=CATALOG[s.t];const it={id:uid(),t:s.t,n:s.n||'',x:fm(cx+s.x),y:fm(cy+s.y),w:s.w,d:s.d,rot:s.rot||0,col:s.col||d.col,p:null,dim:{on:1}};
   for(const k of['sw','plat','dr','op','h'])if(s[k]!=null)it[k]=Array.isArray(s[k])?[...s[k]]:s[k];
-  if(!s.n&&d.auto)it.n=nextName(d.auto);if(['chr','tbr'].includes(s.t))it.dim={on:0};st.items.push(it);made.push(it);}
+  if(!s.n&&d.auto)it.n=nextName(d.auto);if(['chr','tbr'].includes(s.t)||s.nod)it.dim={on:0};st.items.push(it);made.push(it);}
  for(const it of made)if(!isHost(it))reparent(it);
  const top=made.filter(i=>!i.p),g={id:uid(),n:nm(CATALOG.sugg1.n),ids:top.map(i=>i.id),dim:{on:1}};st.groups.push(g);sel=new Set(g.ids);selG=g.id;
  changed();toast((LANG==='en'?'Layout placed: ':'Susun atur diletak: ')+made.length+(LANG==='en'?' items · drag to move, round handle to turn':' barang · seret untuk alih, pemegang bulat untuk pusing'));}
@@ -641,7 +643,7 @@ function renderCount(){
 
 /* ================= 3D ================= */
 let V=null,v3T=null;
-async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261231a');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
+async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261231b');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
 function build3D(){if(!V)return;V.build({...st,items:st.items.filter(shown)},{pins:pins3D(),map:mapOn(),area:workArea(),key:pid});ground3D(V);}
 const api3D={
  ro:()=>RO(),sel:()=>[...sel].filter(id=>byId(id)),
