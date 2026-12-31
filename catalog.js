@@ -17,6 +17,9 @@ const CATALOG={
  pg3:{cat:'tent',kind:'pagoda',n:{bm:'Pagoda',en:'Pagoda'},w:3,d:3,col:'#ffd6ec',h:2.5,host:1,grp:'peak'},
  pg5:{cat:'tent',kind:'pagoda',n:{bm:'Pagoda',en:'Pagoda'},w:5,d:5,col:'#ffd6ec',h:2.6,host:1,grp:'peak'},
  cn3:{cat:'tent',kind:'canopy',n:{bm:'Kanopi lipat',en:'Pop-up canopy'},w:3,d:3,col:'#4f7cff',h:2.4,host:1,grp:'peak'},
+ // ---- 10 x 10 ft service canopies (sym = the mark drawn on the roof)
+ cnmed:{cat:'tent',kind:'canopy',sym:'medic',n:{bm:'Khemah medik 10 × 10 kaki',en:'Medic tent 10 × 10 ft'},w:3.048,d:3.048,col:'#ffffff',h:2.4,host:1,grp:'svc'},
+ cnrela:{cat:'tent',kind:'canopy',sym:'rela',n:{bm:'Khemah RELA 10 × 10 kaki',en:'RELA tent 10 × 10 ft'},w:3.048,d:3.048,col:'#1e3a8a',h:2.4,host:1,grp:'svc'},
  // ---- inside tents
  sh3x3:{cat:'booth',kind:'shell',n:{bm:'Shell scheme',en:'Shell scheme'},w:3,d:3,col:'#22d3ee',h:2.5,auto:'B',grp:'shell'},
  sh3x2:{cat:'booth',kind:'shell',n:{bm:'Shell scheme',en:'Shell scheme'},w:3,d:2,col:'#22d3ee',h:2.5,auto:'B',grp:'shell'},
@@ -73,7 +76,7 @@ const CATALOG={
 };
 const GROUPS={sugg:{bm:'SUGGESTED LAYOUT',en:'SUGGESTED LAYOUT'},marquee:{bm:'MARQUEE (dinding terbuka)',en:'MARQUEE (open sides)'},peak:{bm:'ARABIAN / PAGODA / KANOPI',en:'ARABIAN / PAGODA / CANOPY'},
  shell:{bm:'SHELL SCHEME (masuk dalam khemah)',en:'SHELL SCHEME (goes inside a tent)'},furn:{bm:'PERABOT',en:'FURNITURE'},
- mark:{bm:'TANDA DI TANAH',en:'GROUND MARKS'},veh:{bm:'KENDERAAN',en:'VEHICLES'},big:{bm:'PENTAS & SKRIN',en:'STAGE & SCREEN'},serv:{bm:'KEMUDAHAN',en:'FACILITIES'},way:{bm:'LALUAN & LABEL',en:'WAYS & LABELS'},ppl:{bm:'ORANG (untuk lihat skala)',en:'PEOPLE (to see the scale)'},nat:{bm:'ALAM',en:'NATURE'}};
+ mark:{bm:'TANDA DI TANAH',en:'GROUND MARKS'},veh:{bm:'KENDERAAN',en:'VEHICLES'},big:{bm:'PENTAS & SKRIN',en:'STAGE & SCREEN'},serv:{bm:'KEMUDAHAN',en:'FACILITIES'},way:{bm:'LALUAN & LABEL',en:'WAYS & LABELS'},ppl:{bm:'ORANG (untuk lihat skala)',en:'PEOPLE (to see the scale)'},nat:{bm:'ALAM',en:'NATURE'},svc:{bm:'MEDIK & RELA (10 × 10 kaki)',en:'MEDIC & RELA (10 × 10 ft)'}};
 const KIND_LABEL={box:{bm:'Kotak (pepejal)',en:'Box (solid)'},mark:{bm:'Tanda lantai (rata)',en:'Floor mark (flat)'},marquee:{bm:'Khemah (boleh isi barang)',en:'Tent (can hold items)'}};
 const OWN_TYPE={box:'cbox',mark:'cmark',marquee:'ctent'};
 const SWATCH=['#f2edff','#ffd6ec','#ffe7b0','#22d3ee','#7df3ff','#a855f7','#c026d3','#ff3da5','#5ef0a0','#3fae6a','#ffd166','#ff9a3d','#4f7cff','#8a8fa3','#e3d3c2','#ffffff'];

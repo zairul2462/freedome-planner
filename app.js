@@ -109,7 +109,9 @@ function drawItem(it,px,bad){
      else s+=`<path d="M${fm(q.a[0])} ${fm(q.a[1])}L${fm(q.b[0])} ${fm(q.b[1])}" stroke="#ffffff" stroke-width="${fm(Math.max(.12,3*px))}" stroke-linecap="butt"/>`;}
    const seen=new Set();for(const q of pnl)for(const[x,y]of[q.a,q.b]){const kk=fm(x)+','+fm(y);if(seen.has(kk))continue;seen.add(kk);s+=`<circle cx="${fm(x)}" cy="${fm(y)}" r="${r}" fill="${c}" stroke="#555" stroke-width="${fm(.6*px)}"/>`;}break;}
   case 'arabian':case 'pagoda':s+=R(c,.82,'#fff')+`<path d="M${fm(-hw)} ${fm(-hd)}L${fm(hw)} ${fm(hd)}M${fm(hw)} ${fm(-hd)}L${fm(-hw)} ${fm(hd)}" stroke="#000" stroke-opacity=".22" stroke-width="${sw}"/>`;break;
-  case 'canopy':s+=R(c,.72,'#fff');break;
+  case 'canopy':{s+=R(c,.72,'#fff');const S=Math.min(it.w,it.d);
+   if(d.sym==='medic'){const a=S*.27,b=a*.36;s+=`<g pointer-events="none"><rect x="${fm(-a)}" y="${fm(-a)}" width="${fm(2*a)}" height="${fm(2*a)}" rx="${fm(a*.22)}" fill="#16a34a"/><path d="M${fm(-b)} ${fm(-a*.72)}h${fm(2*b)}v${fm(a*.72-b)}h${fm(a*.72-b)}v${fm(2*b)}h${fm(-(a*.72-b))}v${fm(a*.72-b)}h${fm(-2*b)}v${fm(-(a*.72-b))}h${fm(-(a*.72-b))}v${fm(-2*b)}h${fm(a*.72-b)}z" fill="#fff"/></g>`;}
+   if(d.sym==='rela')s+=`<text transform="rotate(${flipOf(it.rot)})" font-size="${fm(S*.26)}" text-anchor="middle" dominant-baseline="central" fill="#facc15" font-weight="900" pointer-events="none">RELA</text>`;break;}
   case 'shell':{const wl=it.wl??d.wl??'lbr';s+=R(c,.3,'none',0)+`<path d="${wl.includes('b')?`M${fm(-hw)} ${fm(-hd)}H${fm(hw)}`:''}${wl.includes('l')?`M${fm(-hw)} ${fm(hd)}V${fm(-hd)}`:''}${wl.includes('r')?`M${fm(hw)} ${fm(-hd)}V${fm(hd)}`:''}" fill="none" stroke-linecap="square" stroke="#fff" stroke-width="${fm(Math.max(.07,2.2*px))}"/><path d="M${fm(-hw)} ${fm(hd)}H${fm(hw)}" stroke="${c}" stroke-width="${fm(Math.max(.05,1.5*px))}"/>`;break;}
   case 'round':s+=`<ellipse rx="${fm(hw)}" ry="${fm(hd)}" fill="${c}" fill-opacity=".9" stroke="#fff" stroke-width="${sw}"/>`;break;
   case 'chairs':{const n=Math.max(1,Math.floor(it.w/.5)),cw=it.w/n;s+=R('#000',0,'none',0);for(let i=0;i<n;i++)s+=`<rect x="${fm(-hw+i*cw+cw*.1)}" y="${fm(-hd)}" width="${fm(cw*.8)}" height="${fm(it.d)}" rx="${fm(cw*.15)}" fill="${c}"/>`;break;}
@@ -149,7 +151,7 @@ function drawItem(it,px,bad){
  return s+'</g>';
 }
 function itemText(it,px,k,c){
- const name=nameOf(it);
+ const name=nameOf(it);if(D(it).sym&&!it.n)return'';
  if(k==='label'){const f=it.d*.62,fl=flipOf(it.rot);return`<text transform="rotate(${fl})" font-size="${fm(f)}" text-anchor="middle" dominant-baseline="central" fill="${c}" font-weight="800" pointer-events="none">${esc(name)}</text>`;}
  if(k==='pin'){const f=11*px,r=Math.min(it.w,it.d)/2;return`<text transform="rotate(${-it.rot-cam.r})" y="${fm(r+f*1.25)}" font-size="${fm(f)}" text-anchor="middle" fill="#fff" font-weight="700" pointer-events="none" paint-order="stroke" stroke="#07040f" stroke-width="${fm(3*px)}">${esc(name)}</text>`;}
  if(k==='pole'||k==='fence'||k==='tree'||k==='road'||k==='lot')return'';if(k==='bldg'&&!it.n)return'';
@@ -639,7 +641,7 @@ function renderCount(){
 
 /* ================= 3D ================= */
 let V=null,v3T=null;
-async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261230m');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
+async function viewer(){if(V)return V;try{const m=await import('./view3d.js?v=20261231a');V=m.createViewer();V.setApi(api3D);}catch(e){toast('3D: '+(e.message||e));throw e;}return V;}
 function build3D(){if(!V)return;V.build({...st,items:st.items.filter(shown)},{pins:pins3D(),map:mapOn(),area:workArea(),key:pid});ground3D(V);}
 const api3D={
  ro:()=>RO(),sel:()=>[...sel].filter(id=>byId(id)),

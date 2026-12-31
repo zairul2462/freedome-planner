@@ -79,6 +79,13 @@ function walkInto(g,P,ww,H,c){
   const n=Math.floor((L+ww)/.6),lm=new THREE.LineBasicMaterial({color:shade(c,.8)});
   for(let j=1;j<n;j++){const x=-(L+ww)/2+j*.6;s.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,hh+.002,-ww/2),new THREE.Vector3(x,hh+.002,ww/2)]),lm));}
   g.add(s);}}
+/* marks on a service canopy: green first-aid cross (medic) or yellow RELA text, on the roof and on the 4 skirts */
+function symTex(sym){if(sym==='rela')return textTex('RELA',{fg:'#facc15',px:96});const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+ g.fillStyle='#16a34a';g.beginPath();g.roundRect?g.roundRect(8,8,240,240,46):g.rect(8,8,240,240);g.fill();g.fillStyle='#fff';g.fillRect(96,40,64,176);g.fillRect(40,96,176,64);
+ const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;return{tx,ar:1};}
+function symMarks(g,sym,w,d,H){const S=Math.min(w,d),hw=w/2,hd=d/2,{tx,ar}=symTex(sym),m=new THREE.MeshBasicMaterial({map:tx,transparent:true,side:THREE.DoubleSide});
+ const rw=sym==='rela'?S*.72:S*.55,top=new THREE.Mesh(new THREE.PlaneGeometry(rw,rw/ar),m);top.rotation.x=-Math.PI/2;top.position.y=H+.1;g.add(top);
+ const sh=.2,sw=sh*ar;for(const[x,z,r]of[[0,hd+.015,0],[0,-hd-.015,Math.PI],[hw+.015,0,Math.PI/2],[-hw-.015,0,-Math.PI/2]]){const p=new THREE.Mesh(new THREE.PlaneGeometry(sw,sh),m);p.position.set(x,H-.125,z);p.rotation.y=r;g.add(p);}}
 /* one plan item -> a three.js group at its place (labels are sprites inside the group) */
 function itemMesh(it,opt={}){
  const CAT=window.CATALOG,d=CAT[it.t]||CAT.cbox,k=it.k||d.kind,c=it.col||d.col,H=it.h??d.h,hw=it.w/2,hd=it.d/2;
@@ -101,7 +108,7 @@ function itemMesh(it,opt={}){
    const span=Math.min(it.w,it.d),R=H+span*(k==='pagoda'?.62:.38),rm=new THREE.MeshStandardMaterial({color:new THREE.Color(c),side:THREE.DoubleSide,transparent:true,opacity:.9,roughness:.9});
    {const rf=pyramid(hw,hd,H,R,rm);rf.userData.roof=1;g.add(rf);}const val=mat(c,{side:THREE.DoubleSide});g.add(box(it.w,.3,.02,val,0,H-.3,-hd,false),box(it.w,.3,.02,val,0,H-.3,hd,false),box(.02,.3,it.d,val,-hw,H-.3,0,false),box(.02,.3,it.d,val,hw,H-.3,0,false));
    if(it.n)L(name,R+.8,.9);break;}
-  case 'canopy':{const pm=mat('#bbbbc6',{metalness:.4,roughness:.5});posts(g,hw,hd,H,99,pm);{const rf=box(it.w,.08,it.d,mat(c),0,H,0);rf.userData.roof=1;g.add(rf);}const sk=mat(c,{side:THREE.DoubleSide});g.add(box(it.w,.25,.02,sk,0,H-.25,-hd,false),box(it.w,.25,.02,sk,0,H-.25,hd,false),box(.02,.25,it.d,sk,-hw,H-.25,0,false),box(.02,.25,it.d,sk,hw,H-.25,0,false));if(it.n)L(name,H+.9,.8);break;}
+  case 'canopy':{const pm=mat('#bbbbc6',{metalness:.4,roughness:.5});posts(g,hw,hd,H,99,pm);{const rf=box(it.w,.08,it.d,mat(c),0,H,0);rf.userData.roof=1;g.add(rf);}const sk=mat(c,{side:THREE.DoubleSide});g.add(box(it.w,.25,.02,sk,0,H-.25,-hd,false),box(it.w,.25,.02,sk,0,H-.25,hd,false),box(.02,.25,it.d,sk,-hw,H-.25,0,false),box(.02,.25,it.d,sk,hw,H-.25,0,false));if(d.sym)symMarks(g,d.sym,it.w,it.d,H);if(it.n)L(name,H+.9,.8);break;}
   case 'shell':{const wm=mat('#f4f3f8'),t=.05;g.add(flat(it.w,it.d,c,opt.icon?.8:.35,.02));
    const wl=it.wl??d.wl??'lbr';if(wl.includes('b'))g.add(box(it.w,H,t,wm,0,0,-hd+t/2));if(wl.includes('l'))g.add(box(t,H,it.d,wm,-hw+t/2,0,0));if(wl.includes('r'))g.add(box(t,H,it.d,wm,hw-t/2,0,0));
    if(wl.length<3){const pm=mat('#d9d9e2',{metalness:.4,roughness:.5});for(const[x,z]of[[-hw,hd],[hw,hd]])g.add(cyl(.03,H,pm,x,0,z,8));if(!wl.includes('l'))g.add(cyl(.03,H,pm,-hw,0,-hd,8));if(!wl.includes('r'))g.add(cyl(.03,H,pm,hw,0,-hd,8));}
